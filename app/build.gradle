@@ -16,7 +16,7 @@ android {
     }
     buildFeatures { viewBinding true; buildConfig true }
 
-    // --- AQUI ESTÁ A ATIVAÇÃO DA BLINDAGEM ---
+    // AQUI ESTÁ A BLINDAGEM ATIVADA
     buildTypes {
         release {
             minifyEnabled true
@@ -24,7 +24,6 @@ android {
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
-    // -----------------------------------------
 
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
