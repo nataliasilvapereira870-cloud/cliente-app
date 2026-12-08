@@ -22,7 +22,7 @@
             </intent-filter>
         </activity>
         
-        <!-- O windowSoftInputMode aqui impede o teclado de cobrir o campo de digitar -->
+        <!-- Nova tela do Terminal adicionada aqui -->
         <activity 
             android:name=".TerminalActivity" 
             android:exported="false" 
