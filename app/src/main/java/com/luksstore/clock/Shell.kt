@@ -49,10 +49,18 @@ object Shell {
         return method.invoke(null, cmd, null, null) as Process
     }
 
+    // COMANDO NORMAL (Para permissões, cópias simples, etc)
     fun exec(cmd: String): Process =
         if (mode == ROOT) {
-            // A MÁGICA ACONTECE AQUI: O nsenter ignora o isolamento do KernelSU
-            // O setenforce 0 desativa o bloqueio do SELinux
+            Runtime.getRuntime().exec(arrayOf("su", "-c", cmd))
+        } else {
+            shizukuProcess(arrayOf("sh", "-c", cmd))
+        }
+
+    // GOD MODE (Para executar scripts e ver pastas protegidas)
+    fun execGodMode(cmd: String): Process =
+        if (mode == ROOT) {
+            // O nsenter quebra o bloqueio do KernelSU e o setenforce tira o SELinux
             val fullCmd = "setenforce 0 2>/dev/null; nsenter --mount=/proc/1/ns/mnt /system/bin/sh -c \"$cmd\""
             Runtime.getRuntime().exec(arrayOf("su", "-c", fullCmd))
         } else {
@@ -70,7 +78,7 @@ object Shell {
     fun stream(tag: String, cmd: String, onLine: (String) -> Unit) {
         Thread {
             try {
-                val p = exec(cmd)
+                val p = execGodMode(cmd) 
                 running[tag] = p
                 p.inputStream.bufferedReader().forEachLine { onLine(it) }
                 p.errorStream.bufferedReader().forEachLine { onLine(it) }
