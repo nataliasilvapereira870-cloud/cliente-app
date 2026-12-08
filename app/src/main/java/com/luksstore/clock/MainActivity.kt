@@ -204,24 +204,22 @@ class MainActivity : AppCompatActivity() {
         btn.setTextColor(0xFF000000.toInt())
         btn.layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { setMargins(24, 12, 24, 12) }
         
-        // Clicou, vai direto para o Terminal
         btn.setOnClickListener { runScript(b) }
         return btn
     }
 
-    // AQUI ESTÁ A FUNÇÃO BLINDADA PARA ABRIR O TERMINAL
     private fun runScript(b: AppButton) {
         if (Shell.mode() == Shell.NONE) return toast("Root ou Shizuku necessário para executar")
         
         if (b.backupPaths.isNotBlank()) Root.backup(b.backupPaths, this)
         
+        // Salva o script direto na pasta do app e pega o caminho completo
         val path = TmpStage.stage(this, b.id, b.script)
-        if (path == null) return toast("Falha ao copiar script p/ sistema")
+        if (path == null) return toast("Falha ao preparar o script")
         
-        val name = path.substringAfterLast('/')
-        
+        // Abre o Terminal passando o caminho absoluto
         val intent = android.content.Intent(this, TerminalActivity::class.java)
-        intent.putExtra("SCRIPT_NAME", name)
+        intent.putExtra("SCRIPT_PATH", path) 
         startActivity(intent)
     }
 
