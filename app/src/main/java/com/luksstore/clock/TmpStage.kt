@@ -15,7 +15,11 @@ object TmpStage {
         val name = "$PREFIX${id.take(8)}_${System.currentTimeMillis()}.sh"
         val target = "$DIR/$name"
         val local = File(ctx.filesDir, "stg_$name")
-        local.writeText(content)
+        
+        // Limpa as quebras de linha antes de escrever o arquivo no celular
+        val cleanContent = content.replace("\r\n", "\n").replace("\r", "\n")
+        local.writeText(cleanContent, Charsets.UTF_8)
+        
         val r = Shell.out(
             "cp '${local.absolutePath}' '$target' && chmod $MODE '$target' && " +
             "chown 2000:2000 '$target' && restorecon '$target' 2>/dev/null; ls '$target'")
