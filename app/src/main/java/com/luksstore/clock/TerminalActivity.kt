@@ -30,22 +30,22 @@ class TerminalActivity : AppCompatActivity() {
 
         val scriptName = intent.getStringExtra("SCRIPT_NAME") ?: return
 
-        // Abre o teclado automaticamente ao entrar
+        // Abre o teclado automaticamente ao entrar na tela
         etInput.requestFocus()
         val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
         imm.showSoftInput(etInput, InputMethodManager.SHOW_IMPLICIT)
 
+        // Executa o script usando Root/Shizuku
         val cmd = "cd /data/local/tmp && sh './$scriptName'"
         process = Shell.exec(cmd)
         writer = OutputStreamWriter(process?.outputStream)
 
-        // LÊ O TERMINAL CARACTER POR CARACTER
+        // LÊ A SAÍDA DO SCRIPT
         Thread {
             try {
                 val readerOut = InputStreamReader(process?.inputStream)
                 val buffer = CharArray(1024)
                 var read: Int
-                
                 while (readerOut.read(buffer).also { read = it } != -1) {
                     val text = String(buffer, 0, read)
                     runOnUiThread {
@@ -56,6 +56,7 @@ class TerminalActivity : AppCompatActivity() {
             } catch (_: Exception) {}
         }.start()
 
+        // LÊ OS ERROS DO SCRIPT (Para saber se faltou permissão)
         Thread {
             try {
                 val readerErr = InputStreamReader(process?.errorStream)
@@ -71,6 +72,7 @@ class TerminalActivity : AppCompatActivity() {
             } catch (_: Exception) {}
         }.start()
 
+        // ENVIAR O TEXTO DIGITADO PARA O SCRIPT
         btnSend.setOnClickListener {
             val input = etInput.text.toString()
             if (input.isNotEmpty()) {
@@ -88,7 +90,7 @@ class TerminalActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
-        process?.destroy()
+        process?.destroy() // Mata o processo ao sair para não gastar bateria
         super.onDestroy()
     }
 }
