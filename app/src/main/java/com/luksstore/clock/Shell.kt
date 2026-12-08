@@ -50,8 +50,14 @@ object Shell {
     }
 
     fun exec(cmd: String): Process =
-        if (mode == ROOT) Runtime.getRuntime().exec(arrayOf("su", "-c", cmd))
-        else shizukuProcess(arrayOf("sh", "-c", cmd))
+        if (mode == ROOT) {
+            // A MÁGICA ACONTECE AQUI: O nsenter ignora o isolamento do KernelSU
+            // O setenforce 0 desativa o bloqueio do SELinux
+            val fullCmd = "setenforce 0 2>/dev/null; nsenter --mount=/proc/1/ns/mnt /system/bin/sh -c \"$cmd\""
+            Runtime.getRuntime().exec(arrayOf("su", "-c", fullCmd))
+        } else {
+            shizukuProcess(arrayOf("sh", "-c", cmd))
+        }
 
     fun out(cmd: String): String = try {
         val p = exec(cmd)
