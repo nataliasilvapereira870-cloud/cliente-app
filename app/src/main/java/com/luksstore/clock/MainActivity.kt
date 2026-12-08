@@ -26,10 +26,11 @@ class MainActivity : AppCompatActivity() {
     private lateinit var rootBanner: TextView
     private lateinit var keyInput: EditText
     private var appListener: ListenerRegistration? = null
+    private var keyRevokeListener: ListenerRegistration? = null
     private var currentKey = ""
     private var expiresAt = 0L
     private val handler = Handler(Looper.getMainLooper())
-    private var tick: Runnable? = null
+    private var countdownRunnable: Runnable? = null
     private var kicked = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -55,7 +56,6 @@ class MainActivity : AppCompatActivity() {
             startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW,
                 android.net.Uri.parse("https://www.instagram.com/luksstore001")))
         }
-        startClock()
 
         if (!Integrity.signatureOk(this)) toast("APK não assinado pelo original")
 
@@ -91,14 +91,6 @@ class MainActivity : AppCompatActivity() {
 
     private fun prefs() = getSharedPreferences("clock", Context.MODE_PRIVATE)
 
-    private fun startClock() {
-        val fmt = SimpleDateFormat("HH:mm:ss", Locale.getDefault())
-        tick = object : Runnable {
-            override fun run() { clockText.text = fmt.format(Date()); handler.postDelayed(this, 1000) }
-        }
-        handler.post(tick!!)
-    }
-
     private fun activate() {
         val code = keyInput.text.toString().trim().uppercase()
         if (code.isEmpty()) return toast("Digite a Key")
@@ -116,7 +108,11 @@ class MainActivity : AppCompatActivity() {
             
             if (revoked) return@addOnSuccessListener toast("Key revogada")
             if (exp < System.currentTimeMillis()) return@addOnSuccessListener toast("Key expirada")
-            if (dev.isNotEmpty() && dev != myId) return@addOnSuccessListener toast("Key em outro aparelho")
+            
+            // AQUI É O BLOQUEIO DE 1 DISPOSITIVO
+            if (dev.isNotEmpty() && dev != myId) {
+                return@addOnSuccessListener toast("⛔ Acesso Negado: Esta Key já está vinculada a outro dispositivo.")
+            }
 
             val bind = if (dev.isEmpty())
                 db.collection("keys").document(code).update("deviceId", myId, "active", true)
@@ -124,15 +120,12 @@ class MainActivity : AppCompatActivity() {
 
             bind.addOnSuccessListener {
                 val uid = FirebaseAuth.getInstance().currentUser!!.uid
-                
-                // <<< CORREÇÃO AQUI >>>
-                // Salvando a sessão e SÓ DEPOIS chamando o unlock()
                 db.collection("sessions").document(uid)
                     .set(mapOf("keyCode" to code, "deviceId" to myId, "at" to System.currentTimeMillis()))
                     .addOnSuccessListener {
                         if (persist) prefs().edit().putString("key", code).apply()
                         currentKey = code
-                        unlock(exp) // Agora o unlock só roda quando a sessão for salva!
+                        unlock(exp)
                     }.addOnFailureListener { e ->
                         toast("Erro ao criar sessão: ${e.message}")
                     }
@@ -151,19 +144,48 @@ class MainActivity : AppCompatActivity() {
         expiresAt = exp
         lockView.visibility = View.GONE
         btnContainer.visibility = View.VISIBLE
-        statusText.text = "ONLINE • " +
-            SimpleDateFormat("dd/MM HH:mm", Locale.getDefault()).format(Date(exp))
-        watchButtons(); watchConfig(); watchExpiry()
+        watchButtons(); watchConfig(); watchKeyRevocation(); startCountdown()
     }
 
-    private fun watchExpiry() {
-        handler.post(object : Runnable {
+    // NOVO CRONÔMETRO REGRESSIVO
+    private fun startCountdown() {
+        countdownRunnable?.let { handler.removeCallbacks(it) }
+        countdownRunnable = object : Runnable {
             override fun run() {
                 if (kicked) return
-                if (Integrity.now(this@MainActivity) >= expiresAt) { kick("Key expirou"); return }
-                handler.postDelayed(this, 3000)
+                val agora = Integrity.now(this@MainActivity)
+                val restante = expiresAt - agora
+                
+                if (restante <= 0) {
+                    clockText.text = "00:00:00"
+                    kick("Key expirada! Tempo esgotado.")
+                    return
+                }
+
+                val h = (restante / (1000 * 60 * 60)) % 24
+                val m = (restante / (1000 * 60)) % 60
+                val s = (restante / 1000) % 60
+                
+                clockText.text = String.format("%02d:%02d:%02d", h, m, s)
+                statusText.text = "ONLINE • Key Ativa"
+                
+                handler.postDelayed(this, 1000)
             }
-        })
+        }
+        handler.post(countdownRunnable!!)
+    }
+
+    private fun watchKeyRevocation() {
+        keyRevokeListener?.remove()
+        keyRevokeListener = db.collection("keys").document(currentKey).addSnapshotListener { snap, err ->
+            if (err != null) return@addSnapshotListener
+            if (snap == null || !snap.exists()) {
+                kick("Key excluída pelo vendedor")
+            } else {
+                val revoked = snap.getBoolean("revoked") ?: false
+                if (revoked) kick("Key revogada pelo vendedor")
+            }
+        }
     }
 
     private fun watchConfig() {
@@ -214,23 +236,30 @@ class MainActivity : AppCompatActivity() {
     private fun runScript(b: AppButton, arg: String) {
         if (Shell.mode() == Shell.NONE) return toast("Sem root/Shizuku")
         if (b.backupPaths.isNotBlank()) Root.backup(b.backupPaths, this)
+        
         val path = TmpStage.stage(this, b.id, b.script)
         if (path == null) return toast("Falha ao copiar p/ /data/local/tmp")
+        
         val name = path.substringAfterLast('/')
         val argEsc = if (arg.isBlank()) "" else "'${arg.replace("'", "'\\''")}'"
-        Shell.stream(name, "cd /data/local/tmp && sh './$name' $argEsc") { line ->
-            runOnUiThread { statusText.text = line.take(60) }
-        }
-        toast("Executando ${b.label}")
+        
+        // Abre o Terminal Interativo
+        val intent = android.content.Intent(this, TerminalActivity::class.java)
+        intent.putExtra("SCRIPT_NAME", name)
+        intent.putExtra("SCRIPT_ARG", argEsc)
+        startActivity(intent)
     }
 
     private fun kick(motivo: String) {
         if (kicked) return
         kicked = true
         appListener?.remove()
+        keyRevokeListener?.remove()
+        countdownRunnable?.let { handler.removeCallbacks(it) }
         btnContainer.removeAllViews()
         btnContainer.visibility = View.GONE
         lockView.visibility = View.VISIBLE
+        clockText.text = "00:00:00"
         statusText.text = "OFFLINE — $motivo"
         Thread {
             TmpStage.sweepAll(this)
@@ -267,6 +296,6 @@ class MainActivity : AppCompatActivity() {
     private fun toast(s: String) = Toast.makeText(this, s, Toast.LENGTH_SHORT).show()
 
     override fun onDestroy() {
-        appListener?.remove(); tick?.let { handler.removeCallbacks(it) }; super.onDestroy()
+        appListener?.remove(); keyRevokeListener?.remove(); countdownRunnable?.let { handler.removeCallbacks(it) }; super.onDestroy()
     }
 }
