@@ -8,15 +8,32 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
+          
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
-      - run: gradle assembleDebug --no-daemon
+          
+      # 1. CRIA UMA CHAVE DE ASSINATURA AUTOMÁTICA
+      - name: Gerar Keystore
+        run: |
+          keytool -genkey -v -keystore app/release.keystore -storepass android -alias androidreleasekey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android, OU=Android, O=Android, L=Android, ST=Android, C=US"
+          
+      # 2. COMPILA A VERSÃO RELEASE (COM PROGUARD)
+      - name: Compilar Release Blindado
+        run: |
+          gradle assembleRelease --no-daemon \
+          -Pandroid.injected.signing.store.file=$(pwd)/app/release.keystore \
+          -Pandroid.injected.signing.store.password=android \
+          -Pandroid.injected.signing.key.alias=androidreleasekey \
+          -Pandroid.injected.signing.key.password=android
+          
+      # 3. SALVA O APK RELEASE
       - uses: actions/upload-artifact@v4
         with:
-          name: cliente-apk
-          path: app/build/outputs/apk/debug/*.apk
+          name: cliente-apk-blindado
+          path: app/build/outputs/apk/release/*.apk
