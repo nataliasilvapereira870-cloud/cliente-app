@@ -11,8 +11,8 @@ object Integrity {
         val info = if (Build.VERSION.SDK_INT >= 28)
             pm.getPackageInfo(ctx.packageName, PackageManager.GET_SIGNING_CERTIFICATES)
         else @Suppress("DEPRECATION") pm.getPackageInfo(ctx.packageName, PackageManager.GET_SIGNATURES)
-        val sigs = if (Build.VERSION.SDK_INT >= 28) info.signingInfo!!.apkContentsSigners
-                   else @Suppress("DEPRECATION") info.signatures
+        val sigs = (if (Build.VERSION.SDK_INT >= 28) info.signingInfo?.apkContentsSigners
+                   else @Suppress("DEPRECATION") info.signatures) ?: emptyArray()
         val hex = sigs.joinToString("") { s ->
             MessageDigest.getInstance("SHA-256").digest(s.toByteArray())
                 .joinToString("") { "%02X".format(it) }
