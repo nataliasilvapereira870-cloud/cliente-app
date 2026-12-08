@@ -28,28 +28,33 @@ class TerminalActivity : AppCompatActivity() {
         val btnSend = findViewById<Button>(R.id.btnEnviarInput)
 
         val scriptName = intent.getStringExtra("SCRIPT_NAME") ?: return
-        val scriptArg = intent.getStringExtra("SCRIPT_ARG") ?: ""
 
-        // Inicia a execução do script no terminal
-        val cmd = "cd /data/local/tmp && sh './$scriptName' $scriptArg"
+        val cmd = "cd /data/local/tmp && sh './$scriptName'"
         process = Shell.exec(cmd)
         writer = OutputStreamWriter(process?.outputStream)
 
-        // Lê a saída do script em tempo real
+        // Ler a saída do terminal em tempo real
         Thread {
             try {
-                val reader = BufferedReader(InputStreamReader(process?.inputStream))
+                val readerOut = BufferedReader(InputStreamReader(process?.inputStream))
                 var line: String?
-                while (reader.readLine().also { line = it } != null) {
+                while (readerOut.readLine().also { line = it } != null) {
                     runOnUiThread {
                         tvOutput.append(line + "\n")
+                        scrollView.post { scrollView.fullScroll(ScrollView.FOCUS_DOWN) }
+                    }
+                }
+                // Ler os erros também
+                val readerErr = BufferedReader(InputStreamReader(process?.errorStream))
+                while (readerErr.readLine().also { line = it } != null) {
+                    runOnUiThread {
+                        tvOutput.append("[ERRO] " + line + "\n")
                         scrollView.post { scrollView.fullScroll(ScrollView.FOCUS_DOWN) }
                     }
                 }
             } catch (_: Exception) {}
         }.start()
 
-        // Botão para enviar o que foi digitado pro script
         btnSend.setOnClickListener {
             val input = etInput.text.toString()
             if (input.isNotEmpty()) {
