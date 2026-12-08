@@ -113,6 +113,7 @@ class MainActivity : AppCompatActivity() {
             val exp = doc.getLong("expiresAt") ?: 0L
             val dev = doc.getString("deviceId") ?: ""
             val myId = deviceId()
+            
             if (revoked) return@addOnSuccessListener toast("Key revogada")
             if (exp < System.currentTimeMillis()) return@addOnSuccessListener toast("Key expirada")
             if (dev.isNotEmpty() && dev != myId) return@addOnSuccessListener toast("Key em outro aparelho")
@@ -123,12 +124,18 @@ class MainActivity : AppCompatActivity() {
 
             bind.addOnSuccessListener {
                 val uid = FirebaseAuth.getInstance().currentUser!!.uid
+                
+                // <<< CORREÇÃO AQUI >>>
+                // Salvando a sessão e SÓ DEPOIS chamando o unlock()
                 db.collection("sessions").document(uid)
-                    .set(mapOf("keyCode" to code, "deviceId" to myId,
-                               "at" to System.currentTimeMillis()))
-                if (persist) prefs().edit().putString("key", code).apply()
-                currentKey = code
-                unlock(exp)
+                    .set(mapOf("keyCode" to code, "deviceId" to myId, "at" to System.currentTimeMillis()))
+                    .addOnSuccessListener {
+                        if (persist) prefs().edit().putString("key", code).apply()
+                        currentKey = code
+                        unlock(exp) // Agora o unlock só roda quando a sessão for salva!
+                    }.addOnFailureListener { e ->
+                        toast("Erro ao criar sessão: ${e.message}")
+                    }
             }
         }
     }
