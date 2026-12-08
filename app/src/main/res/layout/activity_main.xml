@@ -38,9 +38,7 @@
                 android:layout_height="36dp"
                 android:src="@drawable/logo"
                 android:scaleType="fitCenter"
-                android:contentDescription="Luks Store"
-                android:layout_width="120dp"
-                android:layout_height="36dp"/>
+                android:contentDescription="Luks Store"/>
         </LinearLayout>
 
         <!-- Banner de status do root / shizuku -->
