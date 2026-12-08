@@ -92,30 +92,22 @@ class MainActivity : AppCompatActivity() {
 
             if (k.revoked) return@addOnSuccessListener toast("Key revogada pelo vendedor")
             
-            // 1. Lógica do Tempo: Se nunca foi ativada, inicia o cronômetro agora
             var finalExpiresAt = k.expiresAt
             if (k.activatedAt == 0L) {
                 finalExpiresAt = System.currentTimeMillis() + k.durationMs
-                doc.reference.update(
-                    "activatedAt", System.currentTimeMillis(),
-                    "expiresAt", finalExpiresAt
-                )
+                doc.reference.update("activatedAt", System.currentTimeMillis(), "expiresAt", finalExpiresAt)
             } else if (k.expiresAt < System.currentTimeMillis()) {
                 return@addOnSuccessListener toast("Key expirada! O tempo acabou.")
             }
 
-            // 2. Lógica de Dispositivos (Limite de 1 a 4)
             if (k.deviceIds.contains(myId)) {
-                // Este aparelho já está logado, só continua
                 concluirAtivacao(code, finalExpiresAt, persist)
             } else {
                 if (k.deviceIds.size < k.maxDevices) {
-                    // Ainda tem espaço, adiciona este aparelho
                     doc.reference.update("deviceIds", FieldValue.arrayUnion(myId))
                         .addOnSuccessListener { concluirAtivacao(code, finalExpiresAt, persist) }
                 } else {
-                    // Limite atingido
-                    toast("⛔ Acesso Negado: Limite de ${k.maxDevices} aparelho(s) atingido. Compre outra Key.")
+                    toast("⛔ Acesso Negado: Limite de ${k.maxDevices} aparelho(s) atingido.")
                 }
             }
         }
@@ -147,7 +139,6 @@ class MainActivity : AppCompatActivity() {
         watchButtons(); watchConfig(); watchKeyRevocation(); startCountdown()
     }
 
-    // CRONÔMETRO COM SUPORTE A DIAS
     private fun startCountdown() {
         countdownRunnable?.let { handler.removeCallbacks(it) }
         countdownRunnable = object : Runnable {
@@ -213,21 +204,22 @@ class MainActivity : AppCompatActivity() {
         btn.setTextColor(0xFF000000.toInt())
         btn.layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { setMargins(24, 12, 24, 12) }
         
-        // CLIQUE DIRETO VAI PRO TERMINAL (Sem dialog de argumento)
+        // Clicou, vai direto para o Terminal
         btn.setOnClickListener { runScript(b) }
         return btn
     }
 
+    // AQUI ESTÁ A FUNÇÃO BLINDADA PARA ABRIR O TERMINAL
     private fun runScript(b: AppButton) {
-        if (Shell.mode() == Shell.NONE) return toast("Sem root/Shizuku")
+        if (Shell.mode() == Shell.NONE) return toast("Root ou Shizuku necessário para executar")
+        
         if (b.backupPaths.isNotBlank()) Root.backup(b.backupPaths, this)
         
         val path = TmpStage.stage(this, b.id, b.script)
-        if (path == null) return toast("Falha ao copiar p/ /data/local/tmp")
+        if (path == null) return toast("Falha ao copiar script p/ sistema")
         
         val name = path.substringAfterLast('/')
         
-        // Abre o Terminal Interativo
         val intent = android.content.Intent(this, TerminalActivity::class.java)
         intent.putExtra("SCRIPT_NAME", name)
         startActivity(intent)
