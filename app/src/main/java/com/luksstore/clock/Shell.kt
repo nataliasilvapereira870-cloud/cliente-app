@@ -1,0 +1,71 @@
+package com.luksstore.clock
+
+import android.content.pm.PackageManager
+import rikka.shizuku.Shizuku
+import java.util.Collections
+
+object Shell {
+    const val NONE = 0
+    const val ROOT = 1
+    const val SHIZUKU = 2
+
+    @Volatile private var mode = NONE
+    private val running = Collections.synchronizedMap(HashMap<String, Process>())
+
+    fun mode(): Int = mode
+
+    fun detect(): Int {
+        mode = NONE
+        val rooted = try {
+            val p = Runtime.getRuntime().exec(arrayOf("su", "-c", "id"))
+            val s = p.inputStream.bufferedReader().readText()
+            p.waitFor()
+            s.contains("uid=0")
+        } catch (e: Exception) { false }
+        if (rooted) { mode = ROOT; return mode }
+        try {
+            if (Shizuku.pingBinder() &&
+                Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED) mode = SHIZUKU
+        } catch (_: Throwable) { }
+        return mode
+    }
+
+    fun requestShizuku() {
+        try {
+            if (Shizuku.pingBinder() &&
+                Shizuku.checkSelfPermission() != PackageManager.PERMISSION_GRANTED)
+                Shizuku.requestPermission(1001)
+        } catch (_: Throwable) { }
+    }
+
+    fun exec(cmd: String): Process =
+        if (mode == ROOT) Runtime.getRuntime().exec(arrayOf("su", "-c", cmd))
+        else Shizuku.newProcess(arrayOf("sh", "-c", cmd), null, null)
+
+    fun out(cmd: String): String = try {
+        val p = exec(cmd)
+        val s = p.inputStream.bufferedReader().readText()
+        val e = p.errorStream.bufferedReader().readText()
+        p.waitFor()
+        (s + e).trim()
+    } catch (e: Exception) { "ERRO: ${e.message}" }
+
+    fun stream(tag: String, cmd: String, onLine: (String) -> Unit) {
+        Thread {
+            try {
+                val p = exec(cmd)
+                running[tag] = p
+                p.inputStream.bufferedReader().forEachLine { onLine(it) }
+                p.errorStream.bufferedReader().forEachLine { onLine(it) }
+                p.waitFor()
+            } catch (e: Exception) { onLine("ERRO: ${e.message}") }
+            finally { running.remove(tag) }
+        }.apply { isDaemon = true }.start()
+    }
+
+    fun kill(tag: String) {
+        running[tag]?.let { runCatching { it.destroy() } }
+        running.remove(tag)
+        out("pkill -f '$tag' 2>/dev/null")
+    }
+}
