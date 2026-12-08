@@ -4,41 +4,33 @@ import android.content.Context
 import java.io.File
 
 object TmpStage {
-    private const val DIR = "/data/local/tmp"
-    private const val PREFIX = "luks_"
-    private const val MODE = "777"
-
-    private fun prefs(ctx: Context) = ctx.getSharedPreferences("stage", Context.MODE_PRIVATE)
+    // Agora não usamos mais /data/local/tmp, usamos a pasta do app
+    private const val PREFIX = "luks_script_"
 
     fun stage(ctx: Context, id: String, content: String): String? {
         if (Shell.mode() == Shell.NONE) return null
-        val name = "$PREFIX${id.take(8)}_${System.currentTimeMillis()}.sh"
-        val target = "$DIR/$name"
-        val local = File(ctx.filesDir, "stg_$name")
         
-        // Limpa as quebras de linha antes de escrever o arquivo no celular
+        val name = "$PREFIX${id.take(8)}.sh"
+        val file = File(ctx.filesDir, name)
+        
+        // Limpa as quebras de linha
         val cleanContent = content.replace("\r\n", "\n").replace("\r", "\n")
-        local.writeText(cleanContent, Charsets.UTF_8)
+        file.writeText(cleanContent, Charsets.UTF_8)
         
-        val r = Shell.out(
-            "cp '${local.absolutePath}' '$target' && chmod $MODE '$target' && " +
-            "chown 2000:2000 '$target' && restorecon '$target' 2>/dev/null; ls '$target'")
-        local.delete()
-        if (!r.contains(name)) return null
-        val p = prefs(ctx)
-        p.edit().putStringSet("paths",
-            (p.getStringSet("paths", emptySet()) ?: emptySet()) + target).apply()
-        return target
+        // Dá permissão de execução (o root vai ignorar as restrições do Android)
+        Shell.out("chmod 755 '${file.absolutePath}'")
+        
+        return file.absolutePath // Retorna o caminho completo
     }
 
     fun remove(path: String) {
+        // Como agora fica na pasta do app, o próprio Android limpa quando o app fecha
+        // Mas vamos forçar a remoção se precisar
         Shell.out("pkill -f '${path.substringAfterLast('/')}' 2>/dev/null; rm -f '$path' 2>/dev/null")
     }
 
     fun sweepAll(ctx: Context) {
-        val p = prefs(ctx)
-        (p.getStringSet("paths", emptySet()) ?: emptySet()).forEach { remove(it) }
-        p.edit().putStringSet("paths", emptySet()).apply()
-        Shell.out("rm -f $DIR/$PREFIX*.sh 2>/dev/null")
+        val files = ctx.filesDir.listFiles { file -> file.name.startsWith(PREFIX) }
+        files?.forEach { it.delete() }
     }
 }
