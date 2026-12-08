@@ -11,12 +11,20 @@
         android:label="Relógio"
         android:icon="@drawable/ic_launcher"
         android:theme="@style/Theme.Clock">
+        
         <activity android:name=".MainActivity" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        
+        <!-- NOVA ACTIVITY DO TERMINAL ADICIONADA AQUI -->
+        <activity 
+            android:name=".TerminalActivity" 
+            android:exported="false" 
+            android:theme="@style/Theme.AppCompat.NoActionBar" />
+            
         <provider android:name="rikka.shizuku.ShizukuProvider"
             android:authorities="${applicationId}.shizuku"
             android:multiprocess="false" android:enabled="true" android:exported="true"
