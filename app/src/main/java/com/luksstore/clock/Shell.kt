@@ -38,9 +38,20 @@ object Shell {
         } catch (_: Throwable) { }
     }
 
+    private fun shizukuProcess(cmd: Array<String>): Process {
+        val method = Shizuku::class.java.getDeclaredMethod(
+            "newProcess",
+            Array<String>::class.java,
+            Array<String>::class.java,
+            String::class.java
+        )
+        method.isAccessible = true
+        return method.invoke(null, cmd, null, null) as Process
+    }
+
     fun exec(cmd: String): Process =
         if (mode == ROOT) Runtime.getRuntime().exec(arrayOf("su", "-c", cmd))
-        else Shizuku.newProcess(arrayOf("sh", "-c", cmd), null, null)
+        else shizukuProcess(arrayOf("sh", "-c", cmd))
 
     fun out(cmd: String): String = try {
         val p = exec(cmd)
