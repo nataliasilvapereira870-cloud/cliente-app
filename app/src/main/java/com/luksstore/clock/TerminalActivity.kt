@@ -1,12 +1,13 @@
 package com.luksstore.clock
 
+import android.content.Context
 import android.os.Bundle
+import android.view.inputmethod.InputMethodManager
 import android.widget.Button
 import android.widget.EditText
 import android.widget.ScrollView
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
-import java.io.BufferedReader
 import java.io.InputStreamReader
 import java.io.OutputStreamWriter
 
@@ -29,26 +30,41 @@ class TerminalActivity : AppCompatActivity() {
 
         val scriptName = intent.getStringExtra("SCRIPT_NAME") ?: return
 
+        // Abre o teclado automaticamente ao entrar
+        etInput.requestFocus()
+        val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
+        imm.showSoftInput(etInput, InputMethodManager.SHOW_IMPLICIT)
+
         val cmd = "cd /data/local/tmp && sh './$scriptName'"
         process = Shell.exec(cmd)
         writer = OutputStreamWriter(process?.outputStream)
 
-        // Ler a saída do terminal em tempo real
+        // LÊ O TERMINAL CARACTER POR CARACTER
         Thread {
             try {
-                val readerOut = BufferedReader(InputStreamReader(process?.inputStream))
-                var line: String?
-                while (readerOut.readLine().also { line = it } != null) {
+                val readerOut = InputStreamReader(process?.inputStream)
+                val buffer = CharArray(1024)
+                var read: Int
+                
+                while (readerOut.read(buffer).also { read = it } != -1) {
+                    val text = String(buffer, 0, read)
                     runOnUiThread {
-                        tvOutput.append(line + "\n")
+                        tvOutput.append(text)
                         scrollView.post { scrollView.fullScroll(ScrollView.FOCUS_DOWN) }
                     }
                 }
-                // Ler os erros também
-                val readerErr = BufferedReader(InputStreamReader(process?.errorStream))
-                while (readerErr.readLine().also { line = it } != null) {
+            } catch (_: Exception) {}
+        }.start()
+
+        Thread {
+            try {
+                val readerErr = InputStreamReader(process?.errorStream)
+                val buffer = CharArray(1024)
+                var read: Int
+                while (readerErr.read(buffer).also { read = it } != -1) {
+                    val text = String(buffer, 0, read)
                     runOnUiThread {
-                        tvOutput.append("[ERRO] " + line + "\n")
+                        tvOutput.append("[ERRO] " + text)
                         scrollView.post { scrollView.fullScroll(ScrollView.FOCUS_DOWN) }
                     }
                 }
