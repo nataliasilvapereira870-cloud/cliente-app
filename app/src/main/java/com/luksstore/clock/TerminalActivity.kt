@@ -28,19 +28,18 @@ class TerminalActivity : AppCompatActivity() {
         scrollView = findViewById(R.id.scrollView)
         val btnSend = findViewById<Button>(R.id.btnEnviarInput)
 
-        val scriptName = intent.getStringExtra("SCRIPT_NAME") ?: return
+        // Recebe o caminho absoluto
+        val scriptPath = intent.getStringExtra("SCRIPT_PATH") ?: return
 
-        // Abre o teclado automaticamente ao entrar na tela
         etInput.requestFocus()
         val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
         imm.showSoftInput(etInput, InputMethodManager.SHOW_IMPLICIT)
 
-        // Executa o script usando Root/Shizuku
-        val cmd = "cd /data/local/tmp && sh './$scriptName'"
-        process = Shell.exec(cmd)
+        // EXECUTA O SCRIPT USANDO O GOD MODE DIRETO DO CAMINHO
+        val cmd = "sh '$scriptPath'"
+        process = Shell.execGodMode(cmd) 
         writer = OutputStreamWriter(process?.outputStream)
 
-        // LÊ A SAÍDA DO SCRIPT
         Thread {
             try {
                 val readerOut = InputStreamReader(process?.inputStream)
@@ -56,7 +55,6 @@ class TerminalActivity : AppCompatActivity() {
             } catch (_: Exception) {}
         }.start()
 
-        // LÊ OS ERROS DO SCRIPT (Para saber se faltou permissão)
         Thread {
             try {
                 val readerErr = InputStreamReader(process?.errorStream)
@@ -72,7 +70,6 @@ class TerminalActivity : AppCompatActivity() {
             } catch (_: Exception) {}
         }.start()
 
-        // ENVIAR O TEXTO DIGITADO PARA O SCRIPT
         btnSend.setOnClickListener {
             val input = etInput.text.toString()
             if (input.isNotEmpty()) {
@@ -90,7 +87,7 @@ class TerminalActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
-        process?.destroy() // Mata o processo ao sair para não gastar bateria
+        process?.destroy()
         super.onDestroy()
     }
 }
