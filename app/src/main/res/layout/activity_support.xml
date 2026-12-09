@@ -3,6 +3,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
+    android:fitsSystemWindows="true"
     android:background="#0A0A0A">
 
     <TextView
@@ -15,7 +16,6 @@
         android:padding="16dp"
         android:background="#151515"/>
 
-    <!-- ADICIONADO O ID AQUI -->
     <ScrollView
         android:id="@+id/scrollViewChat"
         android:layout_width="match_parent"
@@ -41,7 +41,7 @@
             android:id="@+id/btnErroPdcache"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="⚠️ Deu erro 'Pdcache não encontrado'"
+            android:text="⚠️ Erro: Pdcache não encontrado"
             android:backgroundTint="#333333"
             android:textColor="#FFFFFF"
             android:layout_marginBottom="8dp"/>
@@ -50,7 +50,7 @@
             android:id="@+id/btnErroScript"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="❌ O Script não executa nada"
+            android:text="❌ O Script não executa"
             android:backgroundTint="#333333"
             android:textColor="#FFFFFF"/>
     </LinearLayout>
