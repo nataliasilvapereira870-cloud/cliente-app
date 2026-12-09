@@ -34,11 +34,33 @@ object Shell {
         method.isAccessible = true
         return method.invoke(null, cmd, null, null) as Process
     }
+    
     fun exec(cmd: String): Process = if (mode == ROOT) Runtime.getRuntime().exec(arrayOf("su", "-c", cmd)) else shizukuProcess(arrayOf("sh", "-c", cmd))
+    
+    // O VERDADEIRO GOD MODE (Cascata de tentativas)
     fun execGodMode(cmd: String): Process = if (mode == ROOT) {
-        val fullCmd = "setenforce 0 2>/dev/null; nsenter -t 1 -m -p -u -i -n -- /system/bin/sh -c \"$cmd\""
-        Runtime.getRuntime().exec(arrayOf("su", "-c", fullCmd))
-    } else { shizukuProcess(arrayOf("sh", "-c", cmd)) }
+        // O comando abaixo tenta:
+        // 1. KernelSU (-M)
+        // 2. Magisk (-mm)
+        // 3. nsenter no zygote64 (O truque do MT Manager)
+        // 4. Root padrão (-c)
+        val scriptWrapper = """
+            #!/system/bin/sh
+            setenforce 0 2>/dev/null
+            (su -M -c "$cmd" 2>/dev/null) && exit 0
+            (su -mm -c "$cmd" 2>/dev/null) && exit 0
+            ZYGOTE=${'$'}(pidof zygote64)
+            if [ -n "$ZYGOTE" ]; then
+                (su -c "nsenter -t ${'$'}ZYGOTE -m -p -u -i -n -- /system/bin/sh -c '$cmd'" 2>/dev/null) && exit 0
+            fi
+            su -c "$cmd"
+        """.trimIndent().replace("\n", "; ")
+        
+        // Executa o wrapper inteiro com root
+        Runtime.getRuntime().exec(arrayOf("su", "-c", scriptWrapper))
+    } else { 
+        shizukuProcess(arrayOf("sh", "-c", cmd)) 
+    }
 
     fun out(cmd: String): String = try {
         val p = exec(cmd); val s = p.inputStream.bufferedReader().readText(); val e = p.errorStream.bufferedReader().readText(); p.waitFor(); (s + e).trim()
