@@ -39,20 +39,12 @@ class MenuItemActivity : AppCompatActivity() {
             webView.visibility = View.VISIBLE
             val videoId = extractYouTubeId(videoUrl)
             if (videoId != null) {
-                // O parâmetro rel=0 tira os vídeos recomendados no final
-                val embedUrl = "https://www.youtube.com/embed/$videoId?autoplay=1&rel=0"
+                val embedUrl = "https://www.youtube.com/embed/$videoId?rel=0"
                 
                 webView.settings.javaScriptEnabled = true
-                webView.settings.mediaPlaybackRequiresUserGesture = false 
                 webView.settings.domStorageEnabled = true
                 
-                // ISSO FAZ O VÍDEO NÃO PAUSAR QUANDO CLICAR NA TELA
-                webView.setOnTouchListener { v, event ->
-                    v.parent.requestDisallowInterceptTouchEvent(true)
-                    false
-                }
-
-                // WebChromeClient normal, sem tela cheia
+                // WebChromeClient e WebViewClient padrão (sem tela cheia bugada)
                 webView.webChromeClient = WebChromeClient()
                 webView.webViewClient = WebViewClient()
                 webView.loadUrl(embedUrl)
