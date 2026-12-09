@@ -23,9 +23,12 @@ class SupportActivity : AppCompatActivity() {
         chatContainer = findViewById(R.id.chatContainer)
         scrollView = findViewById(R.id.scrollViewChat)
         optionsContainer = findViewById(R.id.optionsContainer)
+        
+        findViewById<ImageButton>(R.id.btnBackSupport).setOnClickListener {
+            finish()
+        }
 
         addBotMessage("Olá! Sou a IA de suporte da LUKS STORE. Como posso te ajudar hoje?")
-        
         showInitialOptions()
     }
 
@@ -59,7 +62,7 @@ class SupportActivity : AppCompatActivity() {
     }
 
     private fun solveDownloadArea() {
-        addBotMessage("Calma, é bem fácil! Siga esses passos:\n\n1. Na tela principal do app, arraste o dedo da BORDA ESQUERDA para a DIREITA (ou clique no ícone de 3 risquinhos no topo).\n2. Um menu vai se abrir.\n3. Clique na opção 'Download'.\n4. Depois clique no botão do KernelSU.\n5. Assista ao vídeo explicando como instalar e configurar.\n6. Depois de instalar, teste o holograma novamente.")
+        addBotMessage("Calma, é bem fácil! Siga esses passos:\n\n1. Na tela principal do app, arraste o dedo da BORDA ESQUERDA para a DIREITA.\n2. Um menu vai se abrir.\n3. Clique na opção 'Download'.\n4. Depois clique no botão do KernelSU.\n5. Assista ao vídeo explicando como instalar e configurar.")
         addBotMessage("Se você fez tudo isso e ainda não consegue achar, veja o suporte humano abaixo.")
         addInstagramButton()
     }
@@ -112,8 +115,7 @@ class SupportActivity : AppCompatActivity() {
             if (selected == "Sim, funcionou!") {
                 addBotMessage("Que bom que deu certo! Bom jogo. 🚀")
             } else {
-                addBotMessage("Vamos tentar mais uma coisa. Vá nas configurações do seu celular > Aplicativos > Free Fire > Armazenamento > Limpar Cache. Depois abra o jogo no Treino e tente de novo.")
-                addBotMessage("Se mesmo assim não funcionar, precisará de suporte humano.")
+                addBotMessage("Vá nas configurações do celular > Aplicativos > Free Fire > Armazenamento > Limpar Cache. Depois abra o jogo no Treino e tente de novo.")
                 addInstagramButton()
             }
         }
@@ -123,9 +125,9 @@ class SupportActivity : AppCompatActivity() {
         addBotMessage("O script não executa geralmente por falta de permissão de Root.")
         addBotMessage("Você já instalou o KernelSU ou DF Root que fica na área de Downloads?")
         
-        showOptions(listOf("Sim, já instalei e concedi permissão", "Não, preciso instalar")) { selected ->
+        showOptions(listOf("Sim, já instalei", "Não, preciso instalar")) { selected ->
             addUserMessage(selected)
-            if (selected == "Sim, já instalei e concedi permissão") {
+            if (selected == "Sim, já instalei") {
                 addBotMessage("Se o Root está concedido e o script não roda, pode ser um bloqueio do Android. Tente consultar o suporte no Instagram.")
                 addInstagramButton()
             } else {
@@ -134,7 +136,6 @@ class SupportActivity : AppCompatActivity() {
         }
     }
 
-    // --- FUNÇÕES AUXILIARES ---
     private fun addBotMessage(text: String) {
         val tv = TextView(this).apply {
             this.text = text
@@ -147,6 +148,9 @@ class SupportActivity : AppCompatActivity() {
             )
             params.setMargins(0, 8, 64, 16)
             layoutParams = params
+            
+            alpha = 0f
+            animate().alpha(1f).setDuration(300).start()
         }
         chatContainer.addView(tv)
         scrollDown()
