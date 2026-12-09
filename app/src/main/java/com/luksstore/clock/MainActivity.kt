@@ -164,7 +164,9 @@ class MainActivity : AppCompatActivity() {
         statusText.setTextColor(colorInt)
         activateBtn.backgroundTintList = tintList
         keyInput.backgroundTintList = tintList
-        logoTop.imageTintList = tintList // Muda a cor da logo
+        
+        // CORREÇÃO: Não pinta a logo, apenas os ícones pequenos
+        // logoTop.imageTintList = tintList 
         icDownload.imageTintList = tintList
         icSupport.imageTintList = tintList
         icAbout.imageTintList = tintList
@@ -217,27 +219,55 @@ class MainActivity : AppCompatActivity() {
             dynamicMenuContainer.removeAllViews()
             snap?.documents?.forEach { doc ->
                 val title = doc.getString("title") ?: "Sem Nome"
-                val icon = doc.getString("icon") ?: "📌"
+                val iconType = doc.getString("icon") ?: "📌"
                 val type = doc.getString("type") ?: "text"
                 val videoUrl = doc.getString("videoUrl") ?: ""
                 val actionUrl = doc.getString("actionUrl") ?: ""
                 val scriptCode = doc.getString("scriptCode") ?: ""
                 val description = doc.getString("description") ?: ""
-                val btn = Button(this).apply {
-                    text = "$icon  $title"
-                    setBackgroundColor(0xFF1A1A1A.toInt())
-                    setTextColor(Color.parseColor(currentThemeColor))
-                    setPadding(16, 16, 16, 16)
-                    textSize = 14f
-                    setOnClickListener { v -> 
-                        v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
-                        val intent = Intent(this@MainActivity, MenuItemActivity::class.java)
-                        intent.putExtra("title", title); intent.putExtra("type", type); intent.putExtra("videoUrl", videoUrl)
-                        intent.putExtra("actionUrl", actionUrl); intent.putExtra("scriptCode", scriptCode); intent.putExtra("description", description)
-                        startActivity(intent); drawer.closeDrawers()
-                    }
+
+                // AQUI ELE ESCOLHE O ÍCONE REAL BASEADO NO QUE FOI SALVO NO ADMIN
+                val iconResId = when {
+                    iconType.contains("Instagram") || iconType == "📸" -> R.drawable.ic_instagram
+                    iconType.contains("Discord") || iconType.contains("💬") -> R.drawable.ic_discord
+                    iconType.contains("TikTok") || iconType.contains("🎮") -> R.drawable.ic_tiktok
+                    iconType.contains("Vídeo") || iconType.contains("YouTube") || iconType.contains("🎬") -> R.drawable.ic_youtube
+                    iconType.contains("Download") || iconType == "📥" -> R.drawable.ic_download
+                    iconType.contains("Suporte") || iconType == "🛠" -> R.drawable.ic_support
+                    else -> R.drawable.ic_info
                 }
-                dynamicMenuContainer.addView(btn)
+
+                val layout = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = android.view.Gravity.CENTER_VERTICAL
+                    setBackgroundColor(0xFF1A1A1A.toInt())
+                    setPadding(24, 16, 24, 16)
+                    layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { setMargins(0, 0, 0, 8) }
+                }
+
+                val imgIcon = ImageView(this).apply {
+                    setImageResource(iconResId)
+                    layoutParams = LinearLayout.LayoutParams(48, 48).apply { setMargins(0, 0, 16, 0) }
+                }
+
+                val txtTitle = TextView(this).apply {
+                    text = title
+                    setTextColor(Color.parseColor(currentThemeColor))
+                    textSize = 16f
+                    setTypeface(null, android.graphics.Typeface.BOLD)
+                }
+
+                layout.addView(imgIcon)
+                layout.addView(txtTitle)
+
+                layout.setOnClickListener { v -> 
+                    v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+                    val intent = Intent(this@MainActivity, MenuItemActivity::class.java)
+                    intent.putExtra("title", title); intent.putExtra("type", type); intent.putExtra("videoUrl", videoUrl)
+                    intent.putExtra("actionUrl", actionUrl); intent.putExtra("scriptCode", scriptCode); intent.putExtra("description", description)
+                    startActivity(intent); drawer.closeDrawers()
+                }
+                dynamicMenuContainer.addView(layout)
             }
         }
     }
