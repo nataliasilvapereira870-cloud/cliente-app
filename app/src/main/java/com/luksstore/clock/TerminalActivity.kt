@@ -12,7 +12,6 @@ import java.io.InputStreamReader
 import java.io.OutputStreamWriter
 
 class TerminalActivity : AppCompatActivity() {
-
     private lateinit var tvOutput: TextView
     private lateinit var etInput: EditText
     private lateinit var scrollView: ScrollView
@@ -27,14 +26,12 @@ class TerminalActivity : AppCompatActivity() {
         etInput = findViewById(R.id.etTerminalInput)
         scrollView = findViewById(R.id.scrollView)
         val btnSend = findViewById<Button>(R.id.btnEnviarInput)
-
         val scriptPath = intent.getStringExtra("SCRIPT_PATH") ?: return
 
         etInput.requestFocus()
         val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
         imm.showSoftInput(etInput, InputMethodManager.SHOW_IMPLICIT)
 
-        // Executa usando o God Mode (nsenter)
         val cmd = "sh '$scriptPath'"
         process = Shell.execGodMode(cmd) 
         writer = OutputStreamWriter(process?.outputStream)
@@ -42,14 +39,10 @@ class TerminalActivity : AppCompatActivity() {
         Thread {
             try {
                 val readerOut = InputStreamReader(process?.inputStream)
-                val buffer = CharArray(1024)
-                var read: Int
+                val buffer = CharArray(1024); var read: Int
                 while (readerOut.read(buffer).also { read = it } != -1) {
                     val text = String(buffer, 0, read)
-                    runOnUiThread {
-                        tvOutput.append(text)
-                        scrollView.post { scrollView.fullScroll(ScrollView.FOCUS_DOWN) }
-                    }
+                    runOnUiThread { tvOutput.append(text); scrollView.post { scrollView.fullScroll(ScrollView.FOCUS_DOWN) } }
                 }
             } catch (_: Exception) {}
         }.start()
@@ -57,14 +50,10 @@ class TerminalActivity : AppCompatActivity() {
         Thread {
             try {
                 val readerErr = InputStreamReader(process?.errorStream)
-                val buffer = CharArray(1024)
-                var read: Int
+                val buffer = CharArray(1024); var read: Int
                 while (readerErr.read(buffer).also { read = it } != -1) {
                     val text = String(buffer, 0, read)
-                    runOnUiThread {
-                        tvOutput.append("[ERRO] " + text)
-                        scrollView.post { scrollView.fullScroll(ScrollView.FOCUS_DOWN) }
-                    }
+                    runOnUiThread { tvOutput.append("[ERRO] " + text); scrollView.post { scrollView.fullScroll(ScrollView.FOCUS_DOWN) } }
                 }
             } catch (_: Exception) {}
         }.start()
@@ -73,20 +62,11 @@ class TerminalActivity : AppCompatActivity() {
             val input = etInput.text.toString()
             if (input.isNotEmpty()) {
                 try {
-                    writer?.write(input + "\n")
-                    writer?.flush()
-                    tvOutput.append("> $input\n") 
-                    etInput.setText("")
+                    writer?.write(input + "\n"); writer?.flush(); tvOutput.append("> $input\n"); etInput.setText("")
                     scrollView.post { scrollView.fullScroll(ScrollView.FOCUS_DOWN) }
-                } catch (e: Exception) {
-                    tvOutput.append("Erro ao enviar: ${e.message}\n")
-                }
+                } catch (e: Exception) { tvOutput.append("Erro ao enviar: ${e.message}\n") }
             }
         }
     }
-
-    override fun onDestroy() {
-        process?.destroy()
-        super.onDestroy()
-    }
+    override fun onDestroy() { process?.destroy(); super.onDestroy() }
 }
