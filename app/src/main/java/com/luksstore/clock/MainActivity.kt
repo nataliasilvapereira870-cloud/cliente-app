@@ -12,6 +12,7 @@ import android.os.Looper
 import android.view.HapticFeedbackConstants
 import android.view.LayoutInflater
 import android.view.View
+import android.view.WindowManager
 import android.widget.*
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.GravityCompat
@@ -99,7 +100,7 @@ class MainActivity : AppCompatActivity() {
         activateBtn = findViewById(R.id.activate)
 
         activateBtn.setOnClickListener { v -> v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY); activate() }
-        menuSupport.setOnClickListener { v -> v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY); drawer.closeDrawers(); startActivity(Intent(this, SupportActivity::class.java)) }
+        menuSupport.setOnClickListener { v -> v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY); drawer.closeDrawers(); startActivity(Intent(this, SupportActivity::class.java)); overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out) }
         findViewById<ImageView>(R.id.menuBtn).setOnClickListener { v -> v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY); drawer.openDrawer(GravityCompat.START) }
         findViewById<ImageButton>(R.id.btnCloseNotification).setOnClickListener { layoutNotification.visibility = View.GONE }
         menuAbout.setOnClickListener { v -> v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY); drawer.closeDrawers(); showAboutDialog() }
@@ -165,8 +166,6 @@ class MainActivity : AppCompatActivity() {
         activateBtn.backgroundTintList = tintList
         keyInput.backgroundTintList = tintList
         
-        // CORREÇÃO: Não pinta a logo, apenas os ícones pequenos
-        // logoTop.imageTintList = tintList 
         icDownload.imageTintList = tintList
         icSupport.imageTintList = tintList
         icAbout.imageTintList = tintList
@@ -210,6 +209,18 @@ class MainActivity : AppCompatActivity() {
             "${restante / (1000 * 60 * 60 * 24)} dias, ${(restante / (1000 * 60 * 60)) % 24} horas e ${(restante / (1000 * 60)) % 60} minutos restantes"
         } else "Sem Key ativa"
         v.findViewById<TextView>(R.id.tvKeyTime).text = "Tempo de Key: $timeLeft"
+        
+        v.findViewById<Button>(R.id.btnShareRef).setOnClickListener {
+            val refCode = "LUKS-REF-${deviceId().take(6).uppercase()}"
+            val msg = "Use meu código de indicação no app LUKS STORE e ganhe desconto: $refCode"
+            val sendIntent = Intent().apply {
+                action = Intent.ACTION_SEND
+                putExtra(Intent.EXTRA_TEXT, msg)
+                type = "text/plain"
+            }
+            startActivity(Intent.createChooser(sendIntent, "Compartilhar Indicação"))
+        }
+        
         AlertDialog.Builder(this).setView(v).setPositiveButton("Fechar", null).show()
     }
 
@@ -219,21 +230,20 @@ class MainActivity : AppCompatActivity() {
             dynamicMenuContainer.removeAllViews()
             snap?.documents?.forEach { doc ->
                 val title = doc.getString("title") ?: "Sem Nome"
-                val iconType = doc.getString("icon") ?: "📌"
+                val iconType = doc.getString("icon") ?: "Apenas Texto"
                 val type = doc.getString("type") ?: "text"
                 val videoUrl = doc.getString("videoUrl") ?: ""
                 val actionUrl = doc.getString("actionUrl") ?: ""
                 val scriptCode = doc.getString("scriptCode") ?: ""
                 val description = doc.getString("description") ?: ""
 
-                // AQUI ELE ESCOLHE O ÍCONE REAL BASEADO NO QUE FOI SALVO NO ADMIN
                 val iconResId = when {
-                    iconType.contains("Instagram") || iconType == "📸" -> R.drawable.ic_instagram
-                    iconType.contains("Discord") || iconType.contains("💬") -> R.drawable.ic_discord
-                    iconType.contains("TikTok") || iconType.contains("🎮") -> R.drawable.ic_tiktok
-                    iconType.contains("Vídeo") || iconType.contains("YouTube") || iconType.contains("🎬") -> R.drawable.ic_youtube
-                    iconType.contains("Download") || iconType == "📥" -> R.drawable.ic_download
-                    iconType.contains("Suporte") || iconType == "🛠" -> R.drawable.ic_support
+                    iconType.contains("Instagram") -> R.drawable.ic_instagram
+                    iconType.contains("Discord") -> R.drawable.ic_discord
+                    iconType.contains("TikTok") -> R.drawable.ic_tiktok
+                    iconType.contains("YouTube") -> R.drawable.ic_youtube
+                    iconType.contains("Download") -> R.drawable.ic_download
+                    iconType.contains("Suporte") -> R.drawable.ic_support
                     else -> R.drawable.ic_info
                 }
 
@@ -244,28 +254,24 @@ class MainActivity : AppCompatActivity() {
                     setPadding(24, 16, 24, 16)
                     layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { setMargins(0, 0, 0, 8) }
                 }
-
                 val imgIcon = ImageView(this).apply {
                     setImageResource(iconResId)
                     layoutParams = LinearLayout.LayoutParams(48, 48).apply { setMargins(0, 0, 16, 0) }
                 }
-
                 val txtTitle = TextView(this).apply {
                     text = title
                     setTextColor(Color.parseColor(currentThemeColor))
                     textSize = 16f
                     setTypeface(null, android.graphics.Typeface.BOLD)
                 }
-
                 layout.addView(imgIcon)
                 layout.addView(txtTitle)
-
                 layout.setOnClickListener { v -> 
                     v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
                     val intent = Intent(this@MainActivity, MenuItemActivity::class.java)
                     intent.putExtra("title", title); intent.putExtra("type", type); intent.putExtra("videoUrl", videoUrl)
                     intent.putExtra("actionUrl", actionUrl); intent.putExtra("scriptCode", scriptCode); intent.putExtra("description", description)
-                    startActivity(intent); drawer.closeDrawers()
+                    startActivity(intent); overridePendingTransition(android.R.anim.slide_in_left, android.R.anim.fade_out); drawer.closeDrawers()
                 }
                 dynamicMenuContainer.addView(layout)
             }
@@ -293,10 +299,10 @@ class MainActivity : AppCompatActivity() {
                 return@addOnSuccessListener Toast.makeText(this, "Key expirada!", Toast.LENGTH_LONG).show()
             }
             if (k.deviceIds.contains(myId)) {
-                concluirAtivacao(code, finalExpiresAt, persist)
+                concluirAtivacao(code, finalExpiresAt, persist, k.allowScreenshots)
             } else {
                 if (k.deviceIds.size < k.maxDevices) {
-                    doc.reference.update("deviceIds", FieldValue.arrayUnion(myId)).addOnSuccessListener { concluirAtivacao(code, finalExpiresAt, persist) }
+                    doc.reference.update("deviceIds", FieldValue.arrayUnion(myId)).addOnSuccessListener { concluirAtivacao(code, finalExpiresAt, persist, k.allowScreenshots) }
                 } else {
                     Toast.makeText(this, "⛔ Limite de ${k.maxDevices} aparelho(s) atingido.", Toast.LENGTH_LONG).show()
                 }
@@ -304,12 +310,20 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun concluirAtivacao(code: String, exp: Long, persist: Boolean) { 
+    private fun concluirAtivacao(code: String, exp: Long, persist: Boolean, allowScreenshots: Boolean) { 
         val uid = FirebaseAuth.getInstance().currentUser!!.uid
         val myId = deviceId()
         db.collection("sessions").document(uid).set(mapOf("keyCode" to code, "deviceId" to myId, "at" to System.currentTimeMillis())).addOnSuccessListener {
             if (persist) prefs().edit().putString("key", code).apply()
-            currentKey = code; unlock(exp)
+            currentKey = code
+            
+            if (allowScreenshots) {
+                window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+            } else {
+                window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
+            }
+            
+            unlock(exp)
         }
     }
 
@@ -322,6 +336,14 @@ class MainActivity : AppCompatActivity() {
     private fun unlock(exp: Long) { 
         kicked = false; expiresAt = exp; lockView.visibility = View.GONE; btnContainer.visibility = View.VISIBLE
         setMenuLockedState(false); watchButtons(); watchConfig(); watchKeyRevocation(); startCountdown()
+        
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("👑 Bem-vindo à LUKS STORE!")
+            .setMessage("Sua Key foi ativada com sucesso. Aproveite as melhores ferramentas para o seu jogo.")
+            .setPositiveButton("COMEÇAR", null)
+            .create()
+        dialog.setOnShowListener { dialog.getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(Color.parseColor(currentThemeColor)) }
+        dialog.show()
     }
 
     private fun startCountdown() { 
@@ -388,6 +410,7 @@ class MainActivity : AppCompatActivity() {
             if (path != null) {
                 val intent = Intent(this, TerminalActivity::class.java)
                 intent.putExtra("SCRIPT_PATH", path); startActivity(intent)
+                overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out)
             }
         }
     }
@@ -397,6 +420,9 @@ class MainActivity : AppCompatActivity() {
         kicked = true; appListener?.remove(); keyRevokeListener?.remove(); countdownRunnable?.let { handler.removeCallbacks(it) }
         btnContainer.removeAllViews(); btnContainer.visibility = View.GONE; lockView.visibility = View.VISIBLE; setMenuLockedState(true)
         statusText.text = "OFFLINE — $motivo"; clockText.text = "00:00:00"; prefs().edit().putBoolean("disguise_active", false).apply()
+        
+        window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        
         Thread {
             TmpStage.sweepAll(this)
             FirebaseAuth.getInstance().currentUser?.let { db.collection("sessions").document(it.uid).delete() }
