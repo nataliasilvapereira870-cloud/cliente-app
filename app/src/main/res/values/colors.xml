@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg_dark">#0A0A0A</color>
+    <color name="bg_card">#151515</color>
+    
+    <!-- Cores dos Temas -->
+    <color name="theme_roxo">#A020F0</color>
+    <color name="theme_vermelho">#FF1744</color>
+    <color name="theme_azul">#2979FF</color>
+    <color name="theme_verde">#00E676</color>
+    <color name="theme_amarelo">#FFC107</color>
+    
+    <color name="text_white">#FFFFFF</color>
+    <color name="text_gray">#AAAAAA</color>
+</resources>
