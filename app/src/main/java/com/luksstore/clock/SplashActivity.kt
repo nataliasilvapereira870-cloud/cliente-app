@@ -18,14 +18,22 @@ import com.google.firebase.firestore.FirebaseFirestore
 import java.io.File
 
 class SplashActivity : AppCompatActivity() {
-
     private var downloadId: Long = -1
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_splash)
-
+        
         val prefs = getSharedPreferences("clock", MODE_PRIVATE)
+        val isDisguiseActive = prefs.getBoolean("disguise_active", false)
+        
+        // SE O DISFARCE ESTIVER ATIVO, PULA A SPLASH E VAI DIRETO PRO RELÓGIO
+        if (isDisguiseActive) {
+            startActivity(Intent(this, FakeClockActivity::class.java))
+            finish()
+            return
+        }
+
+        setContentView(R.layout.activity_splash)
         val hasSeenWarning = prefs.getBoolean("seen_warning", false)
 
         if (!hasSeenWarning) {
@@ -36,8 +44,7 @@ class SplashActivity : AppCompatActivity() {
                 .setPositiveButton("Entendi") { _, _ ->
                     prefs.edit().putBoolean("seen_warning", true).apply()
                     checkForUpdates()
-                }
-                .show()
+                }.show()
         } else {
             checkForUpdates()
         }
@@ -52,7 +59,6 @@ class SplashActivity : AppCompatActivity() {
                 val newVersion = doc.getString("version") ?: "1.0"
                 val url = doc.getString("url") ?: ""
                 val force = doc.getBoolean("force") ?: false
-
                 if (newVersion != currentVersion && url.isNotEmpty()) {
                     showUpdateDialog(newVersion, url, force)
                 } else {
@@ -61,17 +67,14 @@ class SplashActivity : AppCompatActivity() {
             } else {
                 goToNextScreen()
             }
-        }.addOnFailureListener {
-            goToNextScreen()
-        }
+        }.addOnFailureListener { goToNextScreen() }
     }
 
     private fun showUpdateDialog(version: String, url: String, force: Boolean) {
         val builder = AlertDialog.Builder(this)
             .setTitle("🚀 Atualização Disponível!")
-            .setMessage("Uma nova versão ($version) foi lançada. Baixe agora para continuar usando.")
+            .setMessage("Uma nova versão ($version) foi lançada. Baixe agora.")
             .setCancelable(!force)
-
         if (force) {
             builder.setPositiveButton("Baixar e Instalar") { _, _ -> startDownload(url) }
         } else {
@@ -82,18 +85,14 @@ class SplashActivity : AppCompatActivity() {
     }
 
     private fun startDownload(url: String) {
-        Toast.makeText(this, "Baixando atualização... Aguarde.", Toast.LENGTH_LONG).show()
-
+        Toast.makeText(this, "Baixando atualização...", Toast.LENGTH_LONG).show()
         val request = DownloadManager.Request(Uri.parse(url))
-            .setTitle("Atualização LUKS")
-            .setDescription("Baixando nova versão...")
+            .setTitle("Atualização LUKS").setDescription("Baixando...")
             .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
             .setDestinationInExternalFilesDir(this, Environment.DIRECTORY_DOWNLOADS, "update_luks.apk")
             .setMimeType("application/vnd.android.package-archive")
-
         val downloadManager = getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
         downloadId = downloadManager.enqueue(request)
-
         registerReceiver(onDownloadComplete, IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE))
     }
 
@@ -103,7 +102,6 @@ class SplashActivity : AppCompatActivity() {
             if (downloadId == id) {
                 val file = File(getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), "update_luks.apk")
                 if (file.exists()) {
-                    // CORREÇÃO AQUI: Usando context.packageName em vez de applicationId
                     val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
                     val installIntent = Intent(Intent.ACTION_VIEW).apply {
                         setDataAndType(uri, "application/vnd.android.package-archive")
@@ -111,7 +109,6 @@ class SplashActivity : AppCompatActivity() {
                     }
                     startActivity(installIntent)
                 } else {
-                    Toast.makeText(context, "Erro ao baixar. Tente novamente.", Toast.LENGTH_SHORT).show()
                     goToNextScreen()
                 }
             }
@@ -120,14 +117,7 @@ class SplashActivity : AppCompatActivity() {
 
     private fun goToNextScreen() {
         Handler(Looper.getMainLooper()).postDelayed({
-            val prefs = getSharedPreferences("clock", MODE_PRIVATE)
-            val isDisguiseActive = prefs.getBoolean("disguise_active", false)
-            
-            if (isDisguiseActive) {
-                startActivity(Intent(this, FakeClockActivity::class.java))
-            } else {
-                startActivity(Intent(this, MainActivity::class.java))
-            }
+            startActivity(Intent(this, MainActivity::class.java))
             finish()
         }, 1000)
     }
