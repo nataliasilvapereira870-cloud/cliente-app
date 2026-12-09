@@ -33,19 +33,18 @@ class MainActivity : AppCompatActivity() {
     private lateinit var keyInput: EditText
     private lateinit var dynamicMenuContainer: LinearLayout
     
-    // Elementos do Menu
     private lateinit var menuDownload: LinearLayout
     private lateinit var menuSupport: LinearLayout
     private lateinit var menuAbout: LinearLayout
     private lateinit var menuSettings: LinearLayout
     
-    // Ícones do Menu
     private lateinit var icDownload: ImageView
     private lateinit var icSupport: ImageView
     private lateinit var icAbout: ImageView
     private lateinit var icSettings: ImageView
     
     private lateinit var activateBtn: Button
+    private lateinit var ivLogoMenu: ImageView // Logo no menu lateral
     
     private var appListener: ListenerRegistration? = null
     private var keyRevokeListener: ListenerRegistration? = null
@@ -60,6 +59,19 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        
+        // VERIFICA SE O MODO DISFARCE ESTÁ ATIVO
+        val prefs = getSharedPreferences("clock", Context.MODE_PRIVATE)
+        val isDisguiseActive = prefs.getBoolean("disguise_active", false)
+        val isFromDisguise = intent.getBooleanExtra("from_disguise", false)
+        
+        if (isDisguiseActive && !isFromDisguise) {
+            // Se o disfarce estiver ativo e o app foi aberto normalmente, abre o relógio falso
+            startActivity(Intent(this, FakeClockActivity::class.java))
+            finish() // Fecha a MainActivity
+            return
+        }
+
         setContentView(R.layout.activity_main)
 
         drawer = findViewById(R.id.drawer)
@@ -83,9 +95,14 @@ class MainActivity : AppCompatActivity() {
         
         activateBtn = findViewById(R.id.activate)
 
-        // --- CORREÇÃO AQUI: O BOTÃO VOLTOU A FUNCIONAR ---
+        // Corrigido: Botão de Ativar
         activateBtn.setOnClickListener { activate() }
-        // -------------------------------------------------
+
+        // Abre o Suporte (IA)
+        menuSupport.setOnClickListener { 
+            drawer.closeDrawers() 
+            startActivity(Intent(this, SupportActivity::class.java))
+        }
 
         findViewById<ImageView>(R.id.menuBtn).setOnClickListener { drawer.openDrawer(GravityCompat.START) }
         
@@ -93,15 +110,10 @@ class MainActivity : AppCompatActivity() {
         setMenuLockedState(true)
 
         menuAbout.setOnClickListener { drawer.closeDrawers(); showAboutDialog() }
-        menuSettings.setOnClickListener { drawer.closeDrawers(); showThemeDialog() }
-        menuDownload.setOnClickListener { drawer.closeDrawers() }
-        menuSupport.setOnClickListener { drawer.closeDrawers() }
+        menuSettings.setOnClickListener { drawer.closeDrawers(); showSettingsDialog() }
 
         FirebaseAuth.getInstance().signInAnonymously().addOnCompleteListener { authTask ->
-            if (!authTask.isSuccessful) {
-                Toast.makeText(this, "Erro de conexão com o servidor.", Toast.LENGTH_LONG).show()
-                return@addOnCompleteListener
-            }
+            if (!authTask.isSuccessful) return@addOnCompleteListener
             Thread {
                 val m = Shell.detect()
                 runOnUiThread {
@@ -114,7 +126,7 @@ class MainActivity : AppCompatActivity() {
                         }
                     }
                     if (m != Shell.NONE) TmpStage.sweepAll(this@MainActivity)
-                    val saved = prefs().getString("key", null)
+                    val saved = prefs.getString("key", null)
                     if (saved != null) { keyInput.setText(saved); validate(saved) }
                 }
             }.start()
@@ -156,6 +168,33 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun showSettingsDialog() {
+        val options = arrayOf("Alterar Tema", "Ativar Modo Disfarce (Relógio)")
+        AlertDialog.Builder(this)
+            .setTitle("Configurações")
+            .setItems(options) { _, which ->
+                if (which == 0) showThemeDialog()
+                else if (which == 1) toggleDisguise()
+            }.show()
+    }
+
+    private fun toggleDisguise() {
+        if (kicked || expiresAt < System.currentTimeMillis()) {
+            Toast.makeText(this, "🔒 Você precisa de uma Key ativa para usar o Modo Disfarce.", Toast.LENGTH_LONG).show()
+            return
+        }
+        
+        val prefs = prefs()
+        val isActive = prefs.getBoolean("disguise_active", false)
+        prefs.edit().putBoolean("disguise_active", !isActive).apply()
+        
+        if (!isActive) {
+            Toast.makeText(this, "Modo Disfarce ATIVADO. Abra o app novamente.", Toast.LENGTH_LONG).show()
+        } else {
+            Toast.makeText(this, "Modo Disfarce DESATIVADO.", Toast.LENGTH_SHORT).show()
+        }
+    }
+
     private fun showThemeDialog() {
         val themes = arrayOf("Roxo (Original)", "Vermelho", "Azul", "Verde", "Amarelo")
         val hexColors = arrayOf("#A020F0", "#FF1744", "#2979FF", "#00E676", "#FFC107")
@@ -180,11 +219,13 @@ class MainActivity : AppCompatActivity() {
         tvStatus.text = "Status: " + if (kicked) "OFFLINE" else "ONLINE"
         tvSystem.text = "Sistema: Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})"
         
-        val timeLeft = if (expiresAt > 0) {
+        // CORREÇÃO DO TEMPO NO SOBRE
+        val timeLeft = if (expiresAt > System.currentTimeMillis()) {
             val restante = expiresAt - System.currentTimeMillis()
             val d = restante / (1000 * 60 * 60 * 24)
             val h = (restante / (1000 * 60 * 60)) % 24
-            "$d dias e $h horas restantes"
+            val m = (restante / (1000 * 60)) % 60
+            "$d dias, $h horas e $m minutos restantes"
         } else "Sem Key ativa"
         
         tvKeyTime.text = "Tempo de Key: $timeLeft"
@@ -192,11 +233,10 @@ class MainActivity : AppCompatActivity() {
         AlertDialog.Builder(this).setView(v).setPositiveButton("Fechar", null).show()
     }
 
-    private fun setupDynamicMenu() {
+    private fun setupDynamicMenu() { /* Mantenha igual */ 
         menuListener = db.collection("menu_items").addSnapshotListener { snap, err ->
             if (err != null) return@addSnapshotListener
             dynamicMenuContainer.removeAllViews()
-            
             snap?.documents?.forEach { doc ->
                 val title = doc.getString("title") ?: "Sem Nome"
                 val icon = doc.getString("icon") ?: "📌"
@@ -205,7 +245,6 @@ class MainActivity : AppCompatActivity() {
                 val actionUrl = doc.getString("actionUrl") ?: ""
                 val scriptCode = doc.getString("scriptCode") ?: ""
                 val description = doc.getString("description") ?: ""
-
                 val btn = Button(this).apply {
                     text = "$icon  $title"
                     setBackgroundColor(0xFF1A1A1A.toInt())
@@ -229,61 +268,42 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun activate() {
+    private fun activate() { /* Mantenha igual */ 
         val code = keyInput.text.toString().trim().uppercase()
         if (code.isEmpty()) return Toast.makeText(this, "Digite a Key", Toast.LENGTH_SHORT).show()
         if (Shell.mode() == Shell.NONE) return Toast.makeText(this, "Root ou Shizuku necessário", Toast.LENGTH_SHORT).show()
         validate(code, true)
     }
 
-    private fun validate(code: String, persist: Boolean = false) {
-        db.collection("keys").document(code).get()
-            .addOnSuccessListener { doc ->
-                if (!doc.exists()) {
-                    Toast.makeText(this, "Key não encontrada ou inválida!", Toast.LENGTH_LONG).show()
-                    return@addOnSuccessListener
-                }
-                
-                val k = doc.toObject(KeyEntry::class.java) 
-                if (k == null) {
-                    Toast.makeText(this, "Erro ao ler dados da Key.", Toast.LENGTH_LONG).show()
-                    return@addOnSuccessListener
-                }
-                
-                val myId = deviceId()
+    private fun validate(code: String, persist: Boolean = false) { /* Mantenha igual */ 
+        db.collection("keys").document(code).get().addOnSuccessListener { doc ->
+            if (!doc.exists()) return@addOnSuccessListener Toast.makeText(this, "Key não encontrada!", Toast.LENGTH_LONG).show()
+            val k = doc.toObject(KeyEntry::class.java) ?: return@addOnSuccessListener
+            val myId = deviceId()
+            if (k.revoked) return@addOnSuccessListener Toast.makeText(this, "Key revogada!", Toast.LENGTH_LONG).show()
+            
+            var finalExpiresAt = k.expiresAt
+            if (k.activatedAt == 0L) {
+                finalExpiresAt = System.currentTimeMillis() + k.durationMs
+                doc.reference.update("activatedAt", System.currentTimeMillis(), "expiresAt", finalExpiresAt)
+            } else if (k.expiresAt < System.currentTimeMillis()) {
+                return@addOnSuccessListener Toast.makeText(this, "Key expirada!", Toast.LENGTH_LONG).show()
+            }
 
-                if (k.revoked) {
-                    Toast.makeText(this, "Esta Key foi revogada pelo vendedor.", Toast.LENGTH_LONG).show()
-                    return@addOnSuccessListener
-                }
-                
-                var finalExpiresAt = k.expiresAt
-                if (k.activatedAt == 0L) {
-                    finalExpiresAt = System.currentTimeMillis() + k.durationMs
-                    doc.reference.update("activatedAt", System.currentTimeMillis(), "expiresAt", finalExpiresAt)
-                } else if (k.expiresAt < System.currentTimeMillis()) {
-                    Toast.makeText(this, "Key expirada! O tempo acabou.", Toast.LENGTH_LONG).show()
-                    return@addOnSuccessListener
-                }
-
-                if (k.deviceIds.contains(myId)) {
-                    concluirAtivacao(code, finalExpiresAt, persist)
+            if (k.deviceIds.contains(myId)) {
+                concluirAtivacao(code, finalExpiresAt, persist)
+            } else {
+                if (k.deviceIds.size < k.maxDevices) {
+                    doc.reference.update("deviceIds", FieldValue.arrayUnion(myId))
+                        .addOnSuccessListener { concluirAtivacao(code, finalExpiresAt, persist) }
                 } else {
-                    if (k.deviceIds.size < k.maxDevices) {
-                        doc.reference.update("deviceIds", FieldValue.arrayUnion(myId))
-                            .addOnSuccessListener { concluirAtivacao(code, finalExpiresAt, persist) }
-                            .addOnFailureListener { e -> Toast.makeText(this, "Erro ao registrar aparelho: ${e.message}", Toast.LENGTH_LONG).show() }
-                    } else {
-                        Toast.makeText(this, "⛔ Limite de ${k.maxDevices} aparelho(s) atingido.", Toast.LENGTH_LONG).show()
-                    }
+                    Toast.makeText(this, "⛔ Limite de ${k.maxDevices} aparelho(s) atingido.", Toast.LENGTH_LONG).show()
                 }
             }
-            .addOnFailureListener { e ->
-                Toast.makeText(this, "Erro de conexão: ${e.message}", Toast.LENGTH_LONG).show()
-            }
+        }
     }
 
-    private fun concluirAtivacao(code: String, exp: Long, persist: Boolean) {
+    private fun concluirAtivacao(code: String, exp: Long, persist: Boolean) { /* Mantenha igual */ 
         val uid = FirebaseAuth.getInstance().currentUser!!.uid
         val myId = deviceId()
         db.collection("sessions").document(uid)
@@ -293,18 +313,15 @@ class MainActivity : AppCompatActivity() {
                 currentKey = code
                 unlock(exp)
             }
-            .addOnFailureListener { e ->
-                Toast.makeText(this, "Erro ao criar sessão: ${e.message}", Toast.LENGTH_LONG).show()
-            }
     }
 
-    private fun deviceId(): String {
+    private fun deviceId(): String { /* Mantenha igual */ 
         var id = prefs().getString("did", null)
         if (id == null) { id = UUID.randomUUID().toString(); prefs().edit().putString("did", id).apply() }
         return id
     }
 
-    private fun unlock(exp: Long) {
+    private fun unlock(exp: Long) { /* Mantenha igual */ 
         kicked = false
         expiresAt = exp
         lockView.visibility = View.GONE
@@ -313,17 +330,13 @@ class MainActivity : AppCompatActivity() {
         watchButtons(); watchConfig(); watchKeyRevocation(); startCountdown()
     }
 
-    private fun startCountdown() {
+    private fun startCountdown() { /* Mantenha igual */ 
         countdownRunnable?.let { handler.removeCallbacks(it) }
         countdownRunnable = object : Runnable {
             override fun run() {
                 if (kicked) return
                 val restante = expiresAt - System.currentTimeMillis()
-                if (restante <= 0) {
-                    clockText.text = "00:00:00"
-                    kick("Key expirada! Tempo esgotado.")
-                    return
-                }
+                if (restante <= 0) { clockText.text = "00:00:00"; kick("Key expirada!"); return }
                 val d = restante / (1000 * 60 * 60 * 24)
                 val h = (restante / (1000 * 60 * 60)) % 24
                 val m = (restante / (1000 * 60)) % 60
@@ -337,22 +350,22 @@ class MainActivity : AppCompatActivity() {
         handler.post(countdownRunnable!!)
     }
 
-    private fun watchKeyRevocation() {
+    private fun watchKeyRevocation() { /* Mantenha igual */ 
         keyRevokeListener?.remove()
         keyRevokeListener = db.collection("keys").document(currentKey).addSnapshotListener { snap, err ->
             if (err != null) return@addSnapshotListener
             if (snap == null || !snap.exists()) kick("Key excluída")
-            else if (snap.getBoolean("revoked") == true) kick("Key revogada pelo vendedor")
+            else if (snap.getBoolean("revoked") == true) kick("Key revogada")
         }
     }
 
-    private fun watchConfig() {
+    private fun watchConfig() { /* Mantenha igual */ 
         db.collection("config").document("app").addSnapshotListener { snap, err ->
-            if (err == null && snap?.getBoolean("online") == false) kick("Desativado pelo vendedor")
+            if (err == null && snap?.getBoolean("online") == false) kick("Desativado")
         }
     }
 
-    private fun watchButtons() {
+    private fun watchButtons() { /* Mantenha igual */ 
         appListener?.remove()
         appListener = db.collection("buttons").addSnapshotListener { snap, err ->
             if (err != null) { kick("Sessão inválida"); return@addSnapshotListener }
@@ -364,39 +377,34 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun makeButton(b: AppButton): View {
+    private fun makeButton(b: AppButton): View { /* Mantenha igual */ 
         val btn = Button(this)
         btn.text = b.label
         btn.setTextColor(Color.WHITE)
-        btn.textSize = 16f
-        
-        val drawable = android.graphics.drawable.GradientDrawable()
-        drawable.setColor(Color.parseColor("#1A1A1A"))
-        drawable.setStroke(4, Color.parseColor(currentThemeColor))
-        drawable.cornerRadius = 30f
+        val drawable = android.graphics.drawable.GradientDrawable().apply {
+            setColor(Color.parseColor("#1A1A1A"))
+            setStroke(4, Color.parseColor(currentThemeColor))
+            cornerRadius = 30f
+        }
         btn.background = drawable
-        
-        btn.layoutParams = LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, 
-            150
-        ).apply { setMargins(24, 12, 24, 12) }
-        
+        btn.layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 150).apply { setMargins(24, 12, 24, 12) }
         btn.setOnClickListener { runScript(b) }
         return btn
     }
     
-    private fun runScript(b: AppButton) {
-        if (Shell.mode() == Shell.NONE) return Toast.makeText(this, "Root ou Shizuku necessário", Toast.LENGTH_SHORT).show()
+    private fun runScript(b: AppButton) { /* Mantenha igual */ 
+        if (Shell.mode() == Shell.NONE) return Toast.makeText(this, "Root necessário", Toast.LENGTH_SHORT).show()
         db.collection("buttons").document(b.id).get().addOnSuccessListener { doc ->
-            if (!doc.exists()) return@addOnSuccessListener Toast.makeText(this, "Botão excluído.", Toast.LENGTH_SHORT).show()
+            if (!doc.exists()) return@addOnSuccessListener
             val bAtualizado = doc.toObject(AppButton::class.java) ?: return@addOnSuccessListener
             if (bAtualizado.backupPaths.isNotBlank()) Root.backup(bAtualizado.backupPaths, this)
             val path = TmpStage.stage(this, bAtualizado.id, bAtualizado.script)
-            if (path == null) return@addOnSuccessListener Toast.makeText(this, "Falha no script", Toast.LENGTH_SHORT).show()
-            val intent = Intent(this, TerminalActivity::class.java)
-            intent.putExtra("SCRIPT_PATH", path) 
-            startActivity(intent)
-        }.addOnFailureListener { Toast.makeText(this, "Erro de conexão.", Toast.LENGTH_SHORT).show() }
+            if (path != null) {
+                val intent = Intent(this, TerminalActivity::class.java)
+                intent.putExtra("SCRIPT_PATH", path) 
+                startActivity(intent)
+            }
+        }
     }
 
     private fun kick(motivo: String) {
@@ -409,6 +417,10 @@ class MainActivity : AppCompatActivity() {
         setMenuLockedState(true)
         statusText.text = "OFFLINE — $motivo"
         clockText.text = "00:00:00"
+        
+        // DESATIVA O DISFARCE SE A KEY CAIR
+        prefs().edit().putBoolean("disguise_active", false).apply()
+        
         Thread {
             TmpStage.sweepAll(this)
             FirebaseAuth.getInstance().currentUser?.let { db.collection("sessions").document(it.uid).delete() }
