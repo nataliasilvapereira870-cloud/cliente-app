@@ -55,6 +55,13 @@
             <ImageView android:id="@+id/icSupport" android:layout_width="24dp" android:layout_height="24dp" android:src="@drawable/ic_support" app:tint="#A020F0"/>
             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Suporte" android:textColor="#FFFFFF" android:textSize="16sp" android:layout_marginStart="16dp"/>
         </LinearLayout>
+        
+        <!-- MENU DE CONVITES -->
+        <LinearLayout android:id="@+id/menuInvite" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:padding="16dp" android:gravity="center_vertical">
+            <ImageView android:id="@+id/icInvite" android:layout_width="24dp" android:layout_height="24dp" android:src="@drawable/ic_invite" app:tint="#A020F0"/>
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Código de Convite" android:textColor="#FFFFFF" android:textSize="16sp" android:layout_marginStart="16dp"/>
+        </LinearLayout>
+        
         <LinearLayout android:id="@+id/menuAbout" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:padding="16dp" android:gravity="center_vertical">
             <ImageView android:id="@+id/icAbout" android:layout_width="24dp" android:layout_height="24dp" android:src="@drawable/ic_info" app:tint="#A020F0"/>
             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Sobre o App" android:textColor="#FFFFFF" android:textSize="16sp" android:layout_marginStart="16dp"/>
@@ -68,4 +75,10 @@
         <Space android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"/>
         <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Created by LUKS STORE 👑 &amp; Seven" android:textColor="#666666" android:textSize="12sp" android:gravity="center" android:layout_marginBottom="16dp"/>
     </LinearLayout>
+
+    <!-- CONFETTI VIEW (Fica por cima de tudo para o efeito funcionar) -->
+    <nl.dionsegijn.konfetti.xml.KonfettiView
+        android:id="@+id/konfettiView"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
 </androidx.drawerlayout.widget.DrawerLayout>
