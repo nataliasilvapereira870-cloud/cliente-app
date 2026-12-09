@@ -39,7 +39,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var menuAbout: LinearLayout
     private lateinit var menuSettings: LinearLayout
     
-    // Ícones do Menu (para mudar a cor)
+    // Ícones do Menu
     private lateinit var icDownload: ImageView
     private lateinit var icSupport: ImageView
     private lateinit var icAbout: ImageView
@@ -56,7 +56,7 @@ class MainActivity : AppCompatActivity() {
     private val handler = Handler(Looper.getMainLooper())
     private var countdownRunnable: Runnable? = null
     private var kicked = false
-    private var currentThemeColor = "#A020F0" // Cor padrão (Roxo)
+    private var currentThemeColor = "#A020F0"
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -71,7 +71,6 @@ class MainActivity : AppCompatActivity() {
         keyInput = findViewById(R.id.keyInput)
         dynamicMenuContainer = findViewById(R.id.dynamicMenuContainer)
         
-        // Menu Items e Ícones
         menuDownload = findViewById(R.id.menuDownload)
         menuSupport = findViewById(R.id.menuSupport)
         menuAbout = findViewById(R.id.menuAbout)
@@ -84,12 +83,13 @@ class MainActivity : AppCompatActivity() {
         
         activateBtn = findViewById(R.id.activate)
 
+        // --- CORREÇÃO AQUI: O BOTÃO VOLTOU A FUNCIONAR ---
+        activateBtn.setOnClickListener { activate() }
+        // -------------------------------------------------
+
         findViewById<ImageView>(R.id.menuBtn).setOnClickListener { drawer.openDrawer(GravityCompat.START) }
         
-        // Aplica o tema salvo
         loadTheme()
-        
-        // Começa com o menu bloqueado (escondido)
         setMenuLockedState(true)
 
         menuAbout.setOnClickListener { drawer.closeDrawers(); showAboutDialog() }
@@ -123,13 +123,11 @@ class MainActivity : AppCompatActivity() {
         setupDynamicMenu()
     }
     
-    // ESCONDE OU MOSTRA OS ITENS DO MENU BASEADO NO STATUS DA KEY
     private fun setMenuLockedState(isLocked: Boolean) {
         val visibility = if (isLocked) View.GONE else View.VISIBLE
         menuDownload.visibility = visibility
         menuSupport.visibility = visibility
         dynamicMenuContainer.visibility = visibility
-        // Configurações e Sobre sempre ficam visíveis
     }
 
     private fun prefs() = getSharedPreferences("clock", Context.MODE_PRIVATE)
@@ -144,18 +142,15 @@ class MainActivity : AppCompatActivity() {
         val colorInt = Color.parseColor(colorHex)
         val tintList = ColorStateList.valueOf(colorInt)
         
-        // Muda a cor do relógio e botões
         statusText.setTextColor(colorInt)
         activateBtn.backgroundTintList = tintList
         keyInput.backgroundTintList = tintList
         
-        // MUDA A COR DOS ÍCONES (O SEGREDO ESTÁ AQUI: imageTintList)
         icDownload.imageTintList = tintList
         icSupport.imageTintList = tintList
         icAbout.imageTintList = tintList
         icSettings.imageTintList = tintList
 
-        // Recarrega os botões da tela principal para pegar a borda nova
         if (btnContainer.childCount > 0) {
             watchButtons() 
         }
@@ -241,7 +236,6 @@ class MainActivity : AppCompatActivity() {
         validate(code, true)
     }
 
-    // --- CORREÇÃO DA VALIDAÇÃO DA KEY ---
     private fun validate(code: String, persist: Boolean = false) {
         db.collection("keys").document(code).get()
             .addOnSuccessListener { doc ->
@@ -315,7 +309,7 @@ class MainActivity : AppCompatActivity() {
         expiresAt = exp
         lockView.visibility = View.GONE
         btnContainer.visibility = View.VISIBLE
-        setMenuLockedState(false) // LIBERA O MENU
+        setMenuLockedState(false)
         watchButtons(); watchConfig(); watchKeyRevocation(); startCountdown()
     }
 
@@ -412,7 +406,7 @@ class MainActivity : AppCompatActivity() {
         btnContainer.removeAllViews()
         btnContainer.visibility = View.GONE
         lockView.visibility = View.VISIBLE
-        setMenuLockedState(true) // BLOQUEIA O MENU NOVAMENTE
+        setMenuLockedState(true)
         statusText.text = "OFFLINE — $motivo"
         clockText.text = "00:00:00"
         Thread {
