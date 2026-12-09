@@ -15,7 +15,6 @@ import java.util.*
 class FakeClockActivity : AppCompatActivity() {
     private val handler = Handler(Looper.getMainLooper())
     
-    // Variáveis do Cronômetro
     private var isStopwatchRunning = false
     private var stopwatchStartTime = 0L
     private var stopwatchElapsed = 0L
@@ -24,25 +23,24 @@ class FakeClockActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_fake_clock)
         
-        // Elementos Relógio
         val tvTime = findViewById<TextView>(R.id.tvTime)
         val tvDate = findViewById<TextView>(R.id.tvDate)
-        
-        // Elementos Cronômetro
         val tvStopwatch = findViewById<TextView>(R.id.tvStopwatchTime)
         val btnStopwatchStart = findViewById<Button>(R.id.btnStopwatchStart)
         val btnStopwatchReset = findViewById<Button>(R.id.btnStopwatchReset)
+        val btnMenu = findViewById<ImageButton>(R.id.btnMenuFake)
         
-        // Abas e Navegação
         val tabClock = findViewById<LinearLayout>(R.id.tabClock)
         val tabAlarm = findViewById<LinearLayout>(R.id.tabAlarm)
         val tabStopwatch = findViewById<LinearLayout>(R.id.tabStopwatch)
+        val tabTimer = findViewById<LinearLayout>(R.id.tabTimer)
+        
         val navClock = findViewById<TextView>(R.id.navClock)
         val navAlarm = findViewById<TextView>(R.id.navAlarm)
         val navStopwatch = findViewById<TextView>(R.id.navStopwatch)
-        val btnMenu = findViewById<ImageButton>(R.id.btnMenuFake)
+        val navTimer = findViewById<TextView>(R.id.navTimer)
 
-        // 1. RELÓGIO EM TEMPO REAL
+        // RELÓGIO
         val timeRunnable = object : Runnable {
             override fun run() {
                 val now = Date()
@@ -53,7 +51,7 @@ class FakeClockActivity : AppCompatActivity() {
         }
         handler.post(timeRunnable)
 
-        // 2. CRONÔMETRO
+        // CRONÔMETRO
         val stopwatchRunnable = object : Runnable {
             override fun run() {
                 if (isStopwatchRunning) {
@@ -86,35 +84,13 @@ class FakeClockActivity : AppCompatActivity() {
             btnStopwatchStart.text = "Iniciar"
         }
 
-        // 3. NAVEGAÇÃO DAS ABAS
-        navClock.setOnClickListener {
-            tabClock.visibility = View.VISIBLE
-            tabAlarm.visibility = View.GONE
-            tabStopwatch.visibility = View.GONE
-            navClock.setTextColor(0xFF2979FF.toInt())
-            navAlarm.setTextColor(0xFF888888.toInt())
-            navStopwatch.setTextColor(0xFF888888.toInt())
-        }
-        
-        navAlarm.setOnClickListener {
-            tabClock.visibility = View.GONE
-            tabAlarm.visibility = View.VISIBLE
-            tabStopwatch.visibility = View.GONE
-            navClock.setTextColor(0xFF888888.toInt())
-            navAlarm.setTextColor(0xFF2979FF.toInt())
-            navStopwatch.setTextColor(0xFF888888.toInt())
-        }
+        // NAVEGAÇÃO
+        navClock.setOnClickListener { showTab(tabClock, "Relógio", navClock) }
+        navAlarm.setOnClickListener { showTab(tabAlarm, "Alarme", navAlarm) }
+        navStopwatch.setOnClickListener { showTab(tabStopwatch, "Cronômetro", navStopwatch) }
+        navTimer.setOnClickListener { showTab(tabTimer, "Temporizador", navTimer) }
 
-        navStopwatch.setOnClickListener {
-            tabClock.visibility = View.GONE
-            tabAlarm.visibility = View.GONE
-            tabStopwatch.visibility = View.VISIBLE
-            navClock.setTextColor(0xFF888888.toInt())
-            navAlarm.setTextColor(0xFF888888.toInt())
-            navStopwatch.setTextColor(0xFF2979FF.toInt())
-        }
-
-        // 4. MENU SECRETO (EXIT)
+        // MENU SECRETO
         btnMenu.setOnClickListener { view ->
             val popup = PopupMenu(this, view)
             popup.menu.add("Configurações")
@@ -135,16 +111,31 @@ class FakeClockActivity : AppCompatActivity() {
             popup.show()
         }
     }
+
+    private fun showTab(targetTab: View, title: String, activeNav: TextView) {
+        findViewById<LinearLayout>(R.id.tabClock).visibility = View.GONE
+        findViewById<LinearLayout>(R.id.tabAlarm).visibility = View.GONE
+        findViewById<LinearLayout>(R.id.tabStopwatch).visibility = View.GONE
+        findViewById<LinearLayout>(R.id.tabTimer).visibility = View.GONE
+        
+        targetTab.visibility = View.VISIBLE
+        findViewById<TextView>(R.id.tvTitleFake).text = title
+        
+        findViewById<TextView>(R.id.navClock).setTextColor(0xFF888888.toInt())
+        findViewById<TextView>(R.id.navAlarm).setTextColor(0xFF888888.toInt())
+        findViewById<TextView>(R.id.navStopwatch).setTextColor(0xFF888888.toInt())
+        findViewById<TextView>(R.id.navTimer).setTextColor(0xFF888888.toInt())
+        
+        activeNav.setTextColor(0xFF2979FF.toInt())
+    }
     
     private fun showFakeSettings() {
-        // Simula as configurações do Android. O "Exit Touch" fica escondido no final.
         val options = arrayOf("Formato de hora", "Som do alarme", "Vibração", "Restaurar padrão", "Idioma", "--- EXIT TOUCH ---")
         
         AlertDialog.Builder(this)
             .setTitle("Configurações")
             .setItems(options) { _, which ->
                 if (which == 5) {
-                    // A OPÇÃO SECRETA
                     val intent = Intent(this, MainActivity::class.java)
                     intent.putExtra("from_disguise", true)
                     startActivity(intent)
@@ -154,8 +145,6 @@ class FakeClockActivity : AppCompatActivity() {
     }
     
     override fun onBackPressed() {
-        // Impede o usuário de voltar pro painel sem digitar a senha no menu secreto
-        // (Deixa o comportamento padrão do Android fechar o app)
-        super.onBackPressed()
+        // Impede voltar sem senha
     }
 }
