@@ -9,6 +9,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.view.HapticFeedbackConstants
 import android.view.LayoutInflater
 import android.view.View
 import android.widget.*
@@ -44,7 +45,6 @@ class MainActivity : AppCompatActivity() {
     private lateinit var icSettings: ImageView
     
     private lateinit var activateBtn: Button
-    private lateinit var ivLogoMenu: ImageView // Logo no menu lateral
     
     private var appListener: ListenerRegistration? = null
     private var keyRevokeListener: ListenerRegistration? = null
@@ -60,15 +60,13 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         
-        // VERIFICA SE O MODO DISFARCE ESTÁ ATIVO
         val prefs = getSharedPreferences("clock", Context.MODE_PRIVATE)
         val isDisguiseActive = prefs.getBoolean("disguise_active", false)
         val isFromDisguise = intent.getBooleanExtra("from_disguise", false)
         
         if (isDisguiseActive && !isFromDisguise) {
-            // Se o disfarce estiver ativo e o app foi aberto normalmente, abre o relógio falso
             startActivity(Intent(this, FakeClockActivity::class.java))
-            finish() // Fecha a MainActivity
+            finish()
             return
         }
 
@@ -95,22 +93,35 @@ class MainActivity : AppCompatActivity() {
         
         activateBtn = findViewById(R.id.activate)
 
-        // Corrigido: Botão de Ativar
-        activateBtn.setOnClickListener { activate() }
-
-        // Abre o Suporte (IA)
-        menuSupport.setOnClickListener { 
+        activateBtn.setOnClickListener { v -> 
+            v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+            activate() 
+        }
+        
+        menuSupport.setOnClickListener { v -> 
+            v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
             drawer.closeDrawers() 
             startActivity(Intent(this, SupportActivity::class.java))
         }
 
-        findViewById<ImageView>(R.id.menuBtn).setOnClickListener { drawer.openDrawer(GravityCompat.START) }
+        findViewById<ImageView>(R.id.menuBtn).setOnClickListener { v ->
+            v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY) 
+            drawer.openDrawer(GravityCompat.START) 
+        }
         
         loadTheme()
         setMenuLockedState(true)
 
-        menuAbout.setOnClickListener { drawer.closeDrawers(); showAboutDialog() }
-        menuSettings.setOnClickListener { drawer.closeDrawers(); showSettingsDialog() }
+        menuAbout.setOnClickListener { v -> 
+            v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+            drawer.closeDrawers()
+            showAboutDialog() 
+        }
+        menuSettings.setOnClickListener { v -> 
+            v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+            drawer.closeDrawers()
+            showSettingsDialog() 
+        }
 
         FirebaseAuth.getInstance().signInAnonymously().addOnCompleteListener { authTask ->
             if (!authTask.isSuccessful) return@addOnCompleteListener
@@ -219,7 +230,6 @@ class MainActivity : AppCompatActivity() {
         tvStatus.text = "Status: " + if (kicked) "OFFLINE" else "ONLINE"
         tvSystem.text = "Sistema: Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})"
         
-        // CORREÇÃO DO TEMPO NO SOBRE
         val timeLeft = if (expiresAt > System.currentTimeMillis()) {
             val restante = expiresAt - System.currentTimeMillis()
             val d = restante / (1000 * 60 * 60 * 24)
@@ -233,7 +243,7 @@ class MainActivity : AppCompatActivity() {
         AlertDialog.Builder(this).setView(v).setPositiveButton("Fechar", null).show()
     }
 
-    private fun setupDynamicMenu() { /* Mantenha igual */ 
+    private fun setupDynamicMenu() { 
         menuListener = db.collection("menu_items").addSnapshotListener { snap, err ->
             if (err != null) return@addSnapshotListener
             dynamicMenuContainer.removeAllViews()
@@ -251,7 +261,8 @@ class MainActivity : AppCompatActivity() {
                     setTextColor(Color.parseColor(currentThemeColor))
                     setPadding(16, 16, 16, 16)
                     textSize = 14f
-                    setOnClickListener { 
+                    setOnClickListener { v -> 
+                        v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
                         val intent = Intent(this@MainActivity, MenuItemActivity::class.java)
                         intent.putExtra("title", title)
                         intent.putExtra("type", type)
@@ -268,14 +279,14 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun activate() { /* Mantenha igual */ 
+    private fun activate() { 
         val code = keyInput.text.toString().trim().uppercase()
         if (code.isEmpty()) return Toast.makeText(this, "Digite a Key", Toast.LENGTH_SHORT).show()
         if (Shell.mode() == Shell.NONE) return Toast.makeText(this, "Root ou Shizuku necessário", Toast.LENGTH_SHORT).show()
         validate(code, true)
     }
 
-    private fun validate(code: String, persist: Boolean = false) { /* Mantenha igual */ 
+    private fun validate(code: String, persist: Boolean = false) { 
         db.collection("keys").document(code).get().addOnSuccessListener { doc ->
             if (!doc.exists()) return@addOnSuccessListener Toast.makeText(this, "Key não encontrada!", Toast.LENGTH_LONG).show()
             val k = doc.toObject(KeyEntry::class.java) ?: return@addOnSuccessListener
@@ -303,7 +314,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun concluirAtivacao(code: String, exp: Long, persist: Boolean) { /* Mantenha igual */ 
+    private fun concluirAtivacao(code: String, exp: Long, persist: Boolean) { 
         val uid = FirebaseAuth.getInstance().currentUser!!.uid
         val myId = deviceId()
         db.collection("sessions").document(uid)
@@ -315,13 +326,13 @@ class MainActivity : AppCompatActivity() {
             }
     }
 
-    private fun deviceId(): String { /* Mantenha igual */ 
+    private fun deviceId(): String { 
         var id = prefs().getString("did", null)
         if (id == null) { id = UUID.randomUUID().toString(); prefs().edit().putString("did", id).apply() }
         return id
     }
 
-    private fun unlock(exp: Long) { /* Mantenha igual */ 
+    private fun unlock(exp: Long) { 
         kicked = false
         expiresAt = exp
         lockView.visibility = View.GONE
@@ -330,7 +341,7 @@ class MainActivity : AppCompatActivity() {
         watchButtons(); watchConfig(); watchKeyRevocation(); startCountdown()
     }
 
-    private fun startCountdown() { /* Mantenha igual */ 
+    private fun startCountdown() { 
         countdownRunnable?.let { handler.removeCallbacks(it) }
         countdownRunnable = object : Runnable {
             override fun run() {
@@ -350,7 +361,7 @@ class MainActivity : AppCompatActivity() {
         handler.post(countdownRunnable!!)
     }
 
-    private fun watchKeyRevocation() { /* Mantenha igual */ 
+    private fun watchKeyRevocation() { 
         keyRevokeListener?.remove()
         keyRevokeListener = db.collection("keys").document(currentKey).addSnapshotListener { snap, err ->
             if (err != null) return@addSnapshotListener
@@ -359,13 +370,13 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun watchConfig() { /* Mantenha igual */ 
+    private fun watchConfig() { 
         db.collection("config").document("app").addSnapshotListener { snap, err ->
             if (err == null && snap?.getBoolean("online") == false) kick("Desativado")
         }
     }
 
-    private fun watchButtons() { /* Mantenha igual */ 
+    private fun watchButtons() { 
         appListener?.remove()
         appListener = db.collection("buttons").addSnapshotListener { snap, err ->
             if (err != null) { kick("Sessão inválida"); return@addSnapshotListener }
@@ -377,7 +388,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun makeButton(b: AppButton): View { /* Mantenha igual */ 
+    private fun makeButton(b: AppButton): View { 
         val btn = Button(this)
         btn.text = b.label
         btn.setTextColor(Color.WHITE)
@@ -388,11 +399,15 @@ class MainActivity : AppCompatActivity() {
         }
         btn.background = drawable
         btn.layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 150).apply { setMargins(24, 12, 24, 12) }
-        btn.setOnClickListener { runScript(b) }
+        
+        btn.setOnClickListener { v -> 
+            v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+            runScript(b) 
+        }
         return btn
     }
     
-    private fun runScript(b: AppButton) { /* Mantenha igual */ 
+    private fun runScript(b: AppButton) { 
         if (Shell.mode() == Shell.NONE) return Toast.makeText(this, "Root necessário", Toast.LENGTH_SHORT).show()
         db.collection("buttons").document(b.id).get().addOnSuccessListener { doc ->
             if (!doc.exists()) return@addOnSuccessListener
@@ -418,7 +433,6 @@ class MainActivity : AppCompatActivity() {
         statusText.text = "OFFLINE — $motivo"
         clockText.text = "00:00:00"
         
-        // DESATIVA O DISFARCE SE A KEY CAIR
         prefs().edit().putBoolean("disguise_active", false).apply()
         
         Thread {
