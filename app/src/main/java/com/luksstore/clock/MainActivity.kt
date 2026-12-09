@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.graphics.Color
+import android.media.SoundPool
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -21,7 +22,12 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
+import nl.dionsegijn.konfetti.core.Party
+import nl.dionsegijn.konfetti.core.Position
+import nl.dionsegijn.konfetti.core.emitter.Emitter
+import nl.dionsegijn.konfetti.xml.KonfettiView
 import java.util.*
+import java.util.concurrent.TimeUnit
 
 class MainActivity : AppCompatActivity() {
     private val db by lazy { FirebaseFirestore.getInstance() }
@@ -41,16 +47,21 @@ class MainActivity : AppCompatActivity() {
     private lateinit var menuSupport: LinearLayout
     private lateinit var menuAbout: LinearLayout
     private lateinit var menuSettings: LinearLayout
-    private lateinit var menuInvite: LinearLayout // Menu de Convites
+    private lateinit var menuInvite: LinearLayout
     
     private lateinit var icDownload: ImageView
     private lateinit var icSupport: ImageView
     private lateinit var icAbout: ImageView
     private lateinit var icSettings: ImageView
-    private lateinit var icInvite: ImageView // Ícone de Convites
-    private lateinit var logoTop: ImageView
+    private lateinit var icInvite: ImageView
     
     private lateinit var activateBtn: Button
+    
+    // VARIAVEIS DE SOM E CONFETTE
+    private lateinit var konfettiView: KonfettiView
+    private lateinit var soundPool: SoundPool
+    private var soundClick = 0
+    private var soundSuccess = 0
     
     private var appListener: ListenerRegistration? = null
     private var keyRevokeListener: ListenerRegistration? = null
@@ -88,7 +99,6 @@ class MainActivity : AppCompatActivity() {
         dynamicMenuContainer = findViewById(R.id.dynamicMenuContainer)
         layoutNotification = findViewById(R.id.layoutNotification)
         tvNotificationBanner = findViewById(R.id.tvNotificationBanner)
-        logoTop = findViewById(R.id.logoTop)
         
         menuDownload = findViewById(R.id.menuDownload)
         menuSupport = findViewById(R.id.menuSupport)
@@ -103,14 +113,19 @@ class MainActivity : AppCompatActivity() {
         icInvite = menuInvite.getChildAt(0) as ImageView
         activateBtn = findViewById(R.id.activate)
 
-        activateBtn.setOnClickListener { v -> v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY); activate() }
-        menuSupport.setOnClickListener { v -> v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY); drawer.closeDrawers(); startActivity(Intent(this, SupportActivity::class.java)); overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out) }
-        menuInvite.setOnClickListener { v -> v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY); drawer.closeDrawers(); startActivity(Intent(this, InviteActivity::class.java)); overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out) }
-        
-        findViewById<ImageView>(R.id.menuBtn).setOnClickListener { v -> v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY); drawer.openDrawer(GravityCompat.START) }
+        // INICIALIZA SONS E CONFETES
+        soundPool = SoundPool.Builder().setMaxStreams(5).build()
+        soundClick = soundPool.load(this, R.raw.click, 1)
+        soundSuccess = soundPool.load(this, R.raw.success, 1)
+        konfettiView = findViewById(R.id.konfettiView)
+
+        activateBtn.setOnClickListener { v -> v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY); playSound(soundClick); activate() }
+        menuSupport.setOnClickListener { v -> v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY); playSound(soundClick); drawer.closeDrawers(); startActivity(Intent(this, SupportActivity::class.java)); overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out) }
+        menuInvite.setOnClickListener { v -> v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY); playSound(soundClick); drawer.closeDrawers(); startActivity(Intent(this, InviteActivity::class.java)); overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out) }
+        findViewById<ImageView>(R.id.menuBtn).setOnClickListener { v -> v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY); playSound(soundClick); drawer.openDrawer(GravityCompat.START) }
         findViewById<ImageButton>(R.id.btnCloseNotification).setOnClickListener { layoutNotification.visibility = View.GONE }
-        menuAbout.setOnClickListener { v -> v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY); drawer.closeDrawers(); showAboutDialog() }
-        menuSettings.setOnClickListener { v -> v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY); drawer.closeDrawers(); showSettingsDialog() }
+        menuAbout.setOnClickListener { v -> v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY); playSound(soundClick); drawer.closeDrawers(); showAboutDialog() }
+        menuSettings.setOnClickListener { v -> v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY); playSound(soundClick); drawer.closeDrawers(); showSettingsDialog() }
 
         loadTheme()
         setMenuLockedState(true)
@@ -133,6 +148,10 @@ class MainActivity : AppCompatActivity() {
         }
         setupDynamicMenu()
         watchNotifications() 
+    }
+    
+    private fun playSound(soundId: Int) {
+        if (soundId != 0) { soundPool.play(soundId, 1f, 1f, 0, 0, 1f) }
     }
     
     private fun watchNotifications() {
@@ -158,7 +177,6 @@ class MainActivity : AppCompatActivity() {
         menuDownload.visibility = visibility
         menuSupport.visibility = visibility
         dynamicMenuContainer.visibility = visibility
-        // menuInvite e menuAbout e menuSettings ficam sempre visíveis
     }
 // --- FIM DA PARTE 1 ---
 // --- INÍCIO DA PARTE 2 ---
@@ -182,10 +200,27 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showSettingsDialog() {
-        val options = arrayOf("Alterar Tema", "Ativar Modo Disfarce (Relógio)")
+        val options = arrayOf("Alterar Tema", "Ativar Modo Disfarce (Relógio)", "Gerenciar Aparelhos (Reset)")
         AlertDialog.Builder(this).setTitle("Configurações").setItems(options) { _, which ->
-            if (which == 0) showThemeDialog() else if (which == 1) toggleDisguise()
+            if (which == 0) showThemeDialog() 
+            else if (which == 1) toggleDisguise()
+            else if (which == 2) resetDevices() 
         }.show()
+    }
+
+    private fun resetDevices() {
+        if (currentKey.isEmpty()) return Toast.makeText(this, "Ative uma Key primeiro.", Toast.LENGTH_SHORT).show()
+        
+        AlertDialog.Builder(this)
+            .setTitle("Gerenciar Aparelhos")
+            .setMessage("Se você trocou de celular, pode resetar seus aparelhos aqui. Isso vai desconectar todos os outros aparelhos, mantendo apenas este celular atual ativo.\n\nDeseja continuar?")
+            .setPositiveButton("Resetar") { _, _ ->
+                val myId = deviceId()
+                db.collection("keys").document(currentKey).update("deviceIds", listOf(myId))
+                    .addOnSuccessListener { Toast.makeText(this, "✅ Aparelhos resetados! Apenas este celular está ativo.", Toast.LENGTH_LONG).show() }
+                    .addOnFailureListener { e -> Toast.makeText(this, "Erro ao resetar: ${e.message}", Toast.LENGTH_SHORT).show() }
+            }
+            .setNegativeButton("Cancelar", null).show()
     }
 
     private fun toggleDisguise() {
@@ -335,6 +370,19 @@ class MainActivity : AppCompatActivity() {
         kicked = false; expiresAt = exp; lockView.visibility = View.GONE; btnContainer.visibility = View.VISIBLE
         setMenuLockedState(false); watchButtons(); watchConfig(); watchKeyRevocation(); startCountdown()
         
+        // TOCA O SOM E DISPARA O CONFETTE
+        playSound(soundSuccess)
+        val party = Party(
+            speed = 0f,
+            maxSpeed = 30f,
+            damping = 0.9f,
+            spread = 360,
+            colors = listOf(0xA020F0, 0xFF1744, 0x00E676, 0xFFC107),
+            position = Position.Relative(0.5, 0.3),
+            emitter = Emitter(duration = 2, TimeUnit.SECONDS).perSecond(100)
+        )
+        konfettiView.start(party)
+
         val dialog = AlertDialog.Builder(this)
             .setTitle("👑 Bem-vindo à LUKS STORE!")
             .setMessage("Sua Key foi ativada com sucesso. Aproveite as melhores ferramentas para o seu jogo.")
@@ -394,7 +442,7 @@ class MainActivity : AppCompatActivity() {
         }
         btn.background = drawable
         btn.layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 150).apply { setMargins(24, 12, 24, 12) }
-        btn.setOnClickListener { v -> v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY); runScript(b) }
+        btn.setOnClickListener { v -> v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY); playSound(soundClick); runScript(b) }
         return btn
     }
     
