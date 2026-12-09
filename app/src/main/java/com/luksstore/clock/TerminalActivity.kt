@@ -32,6 +32,7 @@ class TerminalActivity : AppCompatActivity() {
         val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
         imm.showSoftInput(etInput, InputMethodManager.SHOW_IMPLICIT)
 
+        // Executa o script usando o God Mode
         val cmd = "sh '$scriptPath'"
         process = Shell.execGodMode(cmd) 
         writer = OutputStreamWriter(process?.outputStream)
