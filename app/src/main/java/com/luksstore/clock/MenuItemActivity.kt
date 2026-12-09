@@ -4,22 +4,16 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.view.View
-import android.view.ViewGroup
 import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Button
-import android.widget.FrameLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import java.util.*
 
 class MenuItemActivity : AppCompatActivity() {
-
-    private lateinit var fullscreenView: FrameLayout
-    private var customView: View? = null
-    private var customViewCallback: WebChromeClient.CustomViewCallback? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -37,7 +31,6 @@ class MenuItemActivity : AppCompatActivity() {
         val btnAction = findViewById<Button>(R.id.btnAction)
         val btnScript = findViewById<Button>(R.id.btnRunScript)
         val tvDesc = findViewById<TextView>(R.id.tvDescription)
-        fullscreenView = findViewById(R.id.fullscreenView)
 
         tvTitle.text = title
         tvDesc.text = description
@@ -46,10 +39,11 @@ class MenuItemActivity : AppCompatActivity() {
             webView.visibility = View.VISIBLE
             val videoId = extractYouTubeId(videoUrl)
             if (videoId != null) {
+                // O parâmetro rel=0 tira os vídeos recomendados no final
                 val embedUrl = "https://www.youtube.com/embed/$videoId?autoplay=1&rel=0"
                 
                 webView.settings.javaScriptEnabled = true
-                webView.settings.mediaPlaybackRequiresUserGesture = false // PERMITE AUTOPLAY
+                webView.settings.mediaPlaybackRequiresUserGesture = false 
                 webView.settings.domStorageEnabled = true
                 
                 // ISSO FAZ O VÍDEO NÃO PAUSAR QUANDO CLICAR NA TELA
@@ -58,32 +52,8 @@ class MenuItemActivity : AppCompatActivity() {
                     false
                 }
 
-                // CONFIGURAÇÃO DE TELA CHEIA DO VÍDEO
-                webView.webChromeClient = object : WebChromeClient() {
-                    override fun onShowCustomView(view: View, callback: CustomViewCallback) {
-                        if (customView != null) {
-                            onHideCustomView()
-                            return
-                        }
-                        customView = view
-                        customViewCallback = callback
-                        fullscreenView.addView(view, FrameLayout.LayoutParams(
-                            ViewGroup.LayoutParams.MATCH_PARENT,
-                            ViewGroup.LayoutParams.MATCH_PARENT
-                        ))
-                        fullscreenView.visibility = View.VISIBLE
-                        webView.visibility = View.GONE
-                    }
-
-                    override fun onHideCustomView() {
-                        fullscreenView.removeView(customView)
-                        fullscreenView.visibility = View.GONE
-                        webView.visibility = View.VISIBLE
-                        customView = null
-                        customViewCallback?.onCustomViewHidden()
-                    }
-                }
-                
+                // WebChromeClient normal, sem tela cheia
+                webView.webChromeClient = WebChromeClient()
                 webView.webViewClient = WebViewClient()
                 webView.loadUrl(embedUrl)
             } else {
@@ -121,15 +91,6 @@ class MenuItemActivity : AppCompatActivity() {
             }
         } else {
             btnScript.visibility = View.GONE
-        }
-    }
-
-    override fun onBackPressed() {
-        if (customView != null) {
-            // Se estiver em tela cheia, o botão voltar fecha o vídeo
-            (findViewById<WebView>(R.id.webViewVideo).webChromeClient as WebChromeClient).onHideCustomView()
-        } else {
-            super.onBackPressed()
         }
     }
 
