@@ -22,24 +22,32 @@ class SupportActivity : AppCompatActivity() {
 
         chatContainer = findViewById(R.id.chatContainer)
         scrollView = findViewById(R.id.scrollViewChat)
-        optionsContainer = findViewById(R.id.optionsContainer) // Precisamos adicionar isso no XML
+        optionsContainer = findViewById(R.id.optionsContainer)
 
         addBotMessage("Olá! Sou a IA de suporte da LUKS STORE. Como posso te ajudar hoje?")
         
-        // Mostra as opções iniciais
+        showInitialOptions()
+    }
+
+    private fun showInitialOptions() {
         showOptions(listOf(
-            "Erro: Pdcache não encontrado",
-            "O Script não executa",
+            "⚠️ Erro: Pdcache não encontrado",
+            "❌ O Script não executa",
+            "📁 Não achei a área de Download",
             "Outro problema"
         )) { selected ->
             when(selected) {
-                "Erro: Pdcache não encontrado" -> {
+                "⚠️ Erro: Pdcache não encontrado" -> {
                     addUserMessage(selected)
                     solvePdcache()
                 }
-                "O Script não executa" -> {
+                "❌ O Script não executa" -> {
                     addUserMessage(selected)
                     solveScript()
+                }
+                "📁 Não achei a área de Download" -> {
+                    addUserMessage(selected)
+                    solveDownloadArea()
                 }
                 else -> {
                     addUserMessage(selected)
@@ -48,6 +56,12 @@ class SupportActivity : AppCompatActivity() {
                 }
             }
         }
+    }
+
+    private fun solveDownloadArea() {
+        addBotMessage("Calma, é bem fácil! Siga esses passos:\n\n1. Na tela principal do app, arraste o dedo da BORDA ESQUERDA para a DIREITA (ou clique no ícone de 3 risquinhos no topo).\n2. Um menu vai se abrir.\n3. Clique na opção 'Download'.\n4. Depois clique no botão do KernelSU.\n5. Assista ao vídeo explicando como instalar e configurar.\n6. Depois de instalar, teste o holograma novamente.")
+        addBotMessage("Se você fez tudo isso e ainda não consegue achar, veja o suporte humano abaixo.")
+        addInstagramButton()
     }
 
     private fun solvePdcache() {
@@ -69,7 +83,6 @@ class SupportActivity : AppCompatActivity() {
                     Toast.makeText(this@SupportActivity, "Root necessário para análise.", Toast.LENGTH_SHORT).show()
                     return@setOnClickListener
                 }
-                // Aqui roda o script de correção de permissão
                 val scriptFix = """
                     #!/system/bin/sh
                     echo "Iniciando Analise e Correcao..."
@@ -93,7 +106,6 @@ class SupportActivity : AppCompatActivity() {
         chatContainer.addView(btnAnalise)
         scrollDown()
 
-        // Depois da análise, pergunta se resolveu
         addBotMessage("Funcionou?")
         showOptions(listOf("Sim, funcionou!", "Não, ainda dá erro")) { selected ->
             addUserMessage(selected)
@@ -109,21 +121,20 @@ class SupportActivity : AppCompatActivity() {
 
     private fun solveScript() {
         addBotMessage("O script não executa geralmente por falta de permissão de Root.")
-        addBotMessage("1. Vá na área de DOWNLOADS no menu lateral.\n2. Baixe o KernelSU ou DF Root.\n3. Assista ao vídeo passo a passo e instale.")
-        addBotMessage("Você já instalou o Root e concedeu permissão para o app 'Relógio'?")
+        addBotMessage("Você já instalou o KernelSU ou DF Root que fica na área de Downloads?")
         
-        showOptions(listOf("Sim, já fiz isso", "Não, preciso baixar")) { selected ->
+        showOptions(listOf("Sim, já instalei e concedi permissão", "Não, preciso instalar")) { selected ->
             addUserMessage(selected)
-            if (selected == "Sim, já fiz isso") {
+            if (selected == "Sim, já instalei e concedi permissão") {
                 addBotMessage("Se o Root está concedido e o script não roda, pode ser um bloqueio do Android. Tente consultar o suporte no Instagram.")
                 addInstagramButton()
             } else {
-                addBotMessage("Acesse a área de Downloads no menu e siga o tutorial.")
+                addBotMessage("Vá no menu lateral > Download > Baixe o KernelSU e assista ao vídeo de instalação. Depois volte e teste novamente.")
             }
         }
     }
 
-    // Funções Auxiliares da Interface do Chat
+    // --- FUNÇÕES AUXILIARES ---
     private fun addBotMessage(text: String) {
         val tv = TextView(this).apply {
             this.text = text
@@ -159,9 +170,8 @@ class SupportActivity : AppCompatActivity() {
         scrollDown()
     }
 
-    // Cria os botões de opção dinamicamente
     private fun showOptions(options: List<String>, onClick: (String) -> Unit) {
-        optionsContainer.removeAllViews() // Limpa opções antigas
+        optionsContainer.removeAllViews()
         for (option in options) {
             val btn = Button(this).apply {
                 text = option
@@ -173,7 +183,7 @@ class SupportActivity : AppCompatActivity() {
                 ).apply { setMargins(0, 8, 0, 0) }
                 
                 setOnClickListener {
-                    optionsContainer.removeAllViews() // Esconde as opções após clicar
+                    optionsContainer.removeAllViews()
                     onClick(option)
                 }
             }
