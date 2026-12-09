@@ -28,14 +28,13 @@ class TerminalActivity : AppCompatActivity() {
         scrollView = findViewById(R.id.scrollView)
         val btnSend = findViewById<Button>(R.id.btnEnviarInput)
 
-        // Recebe o caminho absoluto
         val scriptPath = intent.getStringExtra("SCRIPT_PATH") ?: return
 
         etInput.requestFocus()
         val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
         imm.showSoftInput(etInput, InputMethodManager.SHOW_IMPLICIT)
 
-        // EXECUTA O SCRIPT USANDO O GOD MODE DIRETO DO CAMINHO
+        // Executa usando o God Mode (nsenter)
         val cmd = "sh '$scriptPath'"
         process = Shell.execGodMode(cmd) 
         writer = OutputStreamWriter(process?.outputStream)
