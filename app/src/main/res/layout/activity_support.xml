@@ -24,34 +24,24 @@
         android:padding="16dp">
 
         <LinearLayout
-            android:id="@+id/chatContainer"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical" />
+            android:orientation="vertical">
+
+            <LinearLayout
+                android:id="@+id/chatContainer"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+                
+            <!-- ONDE OS BOTÕES DE OPÇÃO VÃO APARECER -->
+            <LinearLayout
+                android:id="@+id/optionsContainer"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:layout_marginTop="16dp"/>
+                
+        </LinearLayout>
     </ScrollView>
-
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:padding="16dp"
-        android:background="#151515">
-
-        <Button
-            android:id="@+id/btnErroPdcache"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="⚠️ Erro: Pdcache não encontrado"
-            android:backgroundTint="#333333"
-            android:textColor="#FFFFFF"
-            android:layout_marginBottom="8dp"/>
-
-        <Button
-            android:id="@+id/btnErroScript"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="❌ O Script não executa"
-            android:backgroundTint="#333333"
-            android:textColor="#FFFFFF"/>
-    </LinearLayout>
 </LinearLayout>
