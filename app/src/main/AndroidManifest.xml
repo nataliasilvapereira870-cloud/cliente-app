@@ -22,12 +22,16 @@
             </intent-filter>
         </activity>
         
-        <!-- Nova tela do Terminal adicionada aqui -->
         <activity 
             android:name=".TerminalActivity" 
             android:exported="false" 
             android:windowSoftInputMode="adjustResize"
             android:theme="@style/Theme.AppCompat.NoActionBar" />
+            
+        <!-- NOVA TELA DE MENU ADICIONADA AQUI -->
+        <activity 
+            android:name=".MenuItemActivity" 
+            android:exported="false" />
             
         <provider android:name="rikka.shizuku.ShizukuProvider"
             android:authorities="${applicationId}.shizuku"
