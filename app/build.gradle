@@ -11,13 +11,13 @@ android {
         minSdk 24
         targetSdk 35
         versionCode 1
-        versionName "1.0" // MUDE AQUI QUANDO FOR LANÇAR UMA ATUALIZAÇÃO
+        versionName "1.0"
     }
     buildFeatures { viewBinding true; buildConfig true }
 
     buildTypes {
         release {
-            minifyEnabled true // BLINDAGEM ATIVADA
+            minifyEnabled true 
             shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
@@ -36,4 +36,7 @@ dependencies {
     implementation 'com.google.firebase:firebase-auth-ktx:23.1.0'
     implementation 'dev.rikka.shizuku:api:13.1.5'
     implementation 'dev.rikka.shizuku:provider:13.1.5'
+    
+    // BIBLIOTECA DE CONFETES
+    implementation 'nl.dionsegijn:konfetti-xml:2.0.4'
 }
