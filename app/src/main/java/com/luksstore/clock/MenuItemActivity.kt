@@ -43,12 +43,17 @@ class MenuItemActivity : AppCompatActivity() {
             webView.visibility = View.VISIBLE
             val videoId = extractYouTubeId(videoUrl)
             if (videoId != null) {
-                val embedUrl = "https://www.youtube.com/embed/$videoId?rel=0&autoplay=1&mute=1"
+                val embedUrl = "https://www.youtube.com/embed/$videoId?rel=0"
                 webView.settings.javaScriptEnabled = true
                 webView.settings.domStorageEnabled = true
-                webView.settings.mediaPlaybackRequiresUserGesture = false
+                
+                // --- AQUI ESTÁ A CORREÇÃO PARA O VÍDEO NÃO PAUSAR ---
+                webView.setOnTouchListener { v, event ->
+                    // Impede o ScrollView de roubar o toque do vídeo
+                    v.parent.requestDisallowInterceptTouchEvent(true)
+                    false
+                }
 
-                // TELA CHEIA CORRIGIDA
                 webView.webChromeClient = object : WebChromeClient() {
                     override fun onShowCustomView(view: View, callback: CustomViewCallback) {
                         if (customView != null) { onHideCustomView(); return }
