@@ -44,18 +44,35 @@
                 android:textSize="12sp"/>
         </LinearLayout>
 
-        <!-- BANNER DE NOTIFICAÇÃO (NOVO) -->
-        <TextView
-            android:id="@+id/tvNotificationBanner"
+        <!-- BANNER DE NOTIFICAÇÃO COM BOTÃO FECHAR -->
+        <LinearLayout
+            android:id="@+id/layoutNotification"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:background="#FF1744"
-            android:textColor="#FFFFFF"
-            android:padding="8dp"
-            android:gravity="center"
-            android:textStyle="bold"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
             android:layout_marginTop="8dp"
-            android:visibility="gone" />
+            android:visibility="gone">
+            
+            <TextView
+                android:id="@+id/tvNotificationBanner"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:textColor="#FFFFFF"
+                android:padding="8dp"
+                android:gravity="center"
+                android:textStyle="bold" />
+                
+            <ImageButton
+                android:id="@+id/btnCloseNotification"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:src="@android:drawable/ic_menu_close_clear_cancel"
+                app:tint="#FFFFFF" />
+        </LinearLayout>
 
         <TextView
             android:id="@+id/clockText"
