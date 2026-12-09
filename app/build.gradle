@@ -12,19 +12,17 @@ android {
         targetSdk 35
         versionCode 1
         versionName "1.0"
-        buildConfigField "String", "CERT_SHA256", "\"\""
     }
     buildFeatures { viewBinding true; buildConfig true }
 
-    // AQUI ESTÁ A BLINDAGEM ATIVADA
+    // BLINDAGEM ATIVADA
     buildTypes {
         release {
-            minifyEnabled true
+            minifyEnabled true 
             shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
-
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
