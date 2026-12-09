@@ -49,7 +49,7 @@ object Shell {
         return method.invoke(null, cmd, null, null) as Process
     }
 
-    // COMANDO NORMAL
+    // COMANDO NORMAL (Universal)
     fun exec(cmd: String): Process =
         if (mode == ROOT) {
             Runtime.getRuntime().exec(arrayOf("su", "-c", cmd))
@@ -57,21 +57,8 @@ object Shell {
             shizukuProcess(arrayOf("sh", "-c", cmd))
         }
 
-    // GOD MODE (NÍVEL 100%)
-    fun execGodMode(cmd: String): Process =
-        if (mode == ROOT) {
-            // Tentativa 1: Magisk com Namespace Global (su -mm)
-            // Tentativa 2: KernelSU forçando o namespace do PID 1 (nsenter)
-            // Tentativa 3: Root comum com SELinux desativado
-            val fullCmd = "setenforce 0 2>/dev/null; " +
-                          "(su -mm -c \"$cmd\" 2>/dev/null) || " +
-                          "(su -c \"nsenter -t 1 -m -p -u -i -n -- /system/bin/sh -c '$cmd'\" 2>/dev/null) || " +
-                          "(su -c \"$cmd\")"
-            
-            Runtime.getRuntime().exec(arrayOf("su", "-c", fullCmd))
-        } else {
-            shizukuProcess(arrayOf("sh", "-c", cmd))
-        }
+    // Usando o mesmo comando universal
+    fun execGodMode(cmd: String): Process = exec(cmd)
 
     fun out(cmd: String): String = try {
         val p = exec(cmd)
@@ -84,7 +71,7 @@ object Shell {
     fun stream(tag: String, cmd: String, onLine: (String) -> Unit) {
         Thread {
             try {
-                val p = execGodMode(cmd) 
+                val p = exec(cmd) 
                 running[tag] = p
                 p.inputStream.bufferedReader().forEachLine { onLine(it) }
                 p.errorStream.bufferedReader().forEachLine { onLine(it) }
