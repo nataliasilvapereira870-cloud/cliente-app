@@ -6,6 +6,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.view.View
+import android.view.WindowManager
 import android.widget.*
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
@@ -19,9 +20,12 @@ class FakeClockActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        
+        // PREMIUM: PERMITE TIRAR PRINT DO RELÓGIO DISFARÇADO
+        window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        
         setContentView(R.layout.activity_fake_clock)
         
-        // Elementos de UI
         val tvTime = findViewById<TextView>(R.id.tvTime)
         val tvDate = findViewById<TextView>(R.id.tvDate)
         val chronometer = findViewById<Chronometer>(R.id.chronometer)
@@ -32,7 +36,6 @@ class FakeClockActivity : AppCompatActivity() {
         val tvTimer = findViewById<TextView>(R.id.tvTimer)
         val btnStartTimer = findViewById<Button>(R.id.btnStartTimer)
 
-        // Abas e Navegação
         val tabClock = findViewById<LinearLayout>(R.id.tabClock)
         val tabAlarm = findViewById<LinearLayout>(R.id.tabAlarm)
         val tabStopwatch = findViewById<LinearLayout>(R.id.tabStopwatch)
@@ -43,7 +46,6 @@ class FakeClockActivity : AppCompatActivity() {
         val navStopwatch = findViewById<LinearLayout>(R.id.navStopwatch)
         val navTimer = findViewById<LinearLayout>(R.id.navTimer)
         
-        // Ícones da Navegação
         val icNavClock = findViewById<ImageView>(R.id.icNavClock)
         val icNavAlarm = findViewById<ImageView>(R.id.icNavAlarm)
         val icNavStopwatch = findViewById<ImageView>(R.id.icNavStopwatch)
@@ -54,7 +56,6 @@ class FakeClockActivity : AppCompatActivity() {
         val tvNavStopwatch = navStopwatch.getChildAt(1) as TextView
         val tvNavTimer = navTimer.getChildAt(1) as TextView
 
-        // 1. RELÓGIO EM TEMPO REAL
         val timeRunnable = object : Runnable {
             override fun run() {
                 val now = Date()
@@ -65,7 +66,6 @@ class FakeClockActivity : AppCompatActivity() {
         }
         handler.post(timeRunnable)
 
-        // 2. CRONÔMETRO
         btnStartStopwatch.setOnClickListener {
             if (isStopwatchRunning) {
                 chronometer.stop()
@@ -86,7 +86,6 @@ class FakeClockActivity : AppCompatActivity() {
             isStopwatchRunning = false
         }
 
-        // 3. TEMPORIZADOR
         btnStartTimer.setOnClickListener {
             timerRunnable?.let { handler.removeCallbacks(it) }
             var timeLeft = 5 * 60 * 1000L
@@ -105,37 +104,23 @@ class FakeClockActivity : AppCompatActivity() {
             handler.post(timerRunnable!!)
         }
 
-        // 4. NAVEGAÇÃO DAS ABAS (Muda cor e mostra a tela)
         navClock.setOnClickListener { 
             showTab(tabClock, "Relógio"); 
-            resetNavColors(icNavClock, tvNavClock, true)
-            resetNavColors(icNavAlarm, tvNavAlarm, false)
-            resetNavColors(icNavStopwatch, tvNavStopwatch, false)
-            resetNavColors(icNavTimer, tvNavTimer, false)
+            resetNavColors(icNavClock, tvNavClock, true); resetNavColors(icNavAlarm, tvNavAlarm, false); resetNavColors(icNavStopwatch, tvNavStopwatch, false); resetNavColors(icNavTimer, tvNavTimer, false)
         }
         navAlarm.setOnClickListener { 
             showTab(tabAlarm, "Alarme"); 
-            resetNavColors(icNavClock, tvNavClock, false)
-            resetNavColors(icNavAlarm, tvNavAlarm, true)
-            resetNavColors(icNavStopwatch, tvNavStopwatch, false)
-            resetNavColors(icNavTimer, tvNavTimer, false)
+            resetNavColors(icNavClock, tvNavClock, false); resetNavColors(icNavAlarm, tvNavAlarm, true); resetNavColors(icNavStopwatch, tvNavStopwatch, false); resetNavColors(icNavTimer, tvNavTimer, false)
         }
         navStopwatch.setOnClickListener { 
             showTab(tabStopwatch, "Cronômetro"); 
-            resetNavColors(icNavClock, tvNavClock, false)
-            resetNavColors(icNavAlarm, tvNavAlarm, false)
-            resetNavColors(icNavStopwatch, tvNavStopwatch, true)
-            resetNavColors(icNavTimer, tvNavTimer, false)
+            resetNavColors(icNavClock, tvNavClock, false); resetNavColors(icNavAlarm, tvNavAlarm, false); resetNavColors(icNavStopwatch, tvNavStopwatch, true); resetNavColors(icNavTimer, tvNavTimer, false)
         }
         navTimer.setOnClickListener { 
             showTab(tabTimer, "Temporizador"); 
-            resetNavColors(icNavClock, tvNavClock, false)
-            resetNavColors(icNavAlarm, tvNavAlarm, false)
-            resetNavColors(icNavStopwatch, tvNavStopwatch, false)
-            resetNavColors(icNavTimer, tvNavTimer, true)
+            resetNavColors(icNavClock, tvNavClock, false); resetNavColors(icNavAlarm, tvNavAlarm, false); resetNavColors(icNavStopwatch, tvNavStopwatch, false); resetNavColors(icNavTimer, tvNavTimer, true)
         }
 
-        // 5. MENU DE CONFIGURAÇÕES E EXIT
         btnMenu.setOnClickListener { view ->
             val popup = PopupMenu(this, view)
             popup.menu.add("Configurações")
@@ -175,7 +160,6 @@ class FakeClockActivity : AppCompatActivity() {
     }
 
     private fun showFakeSettings() {
-        // O Segredo está aqui: O "--- EXIT TOUCH ---" fica na última posição do array
         val options = arrayOf(
             "Formato de hora (24h)", 
             "Relógio da tela inicial", 
@@ -189,7 +173,6 @@ class FakeClockActivity : AppCompatActivity() {
             .setTitle("Configurações")
             .setItems(options) { _, which ->
                 if (which == 5) {
-                    // Ação para voltar ao painel
                     val intent = Intent(this, MainActivity::class.java)
                     intent.putExtra("from_disguise", true)
                     startActivity(intent)
@@ -199,6 +182,6 @@ class FakeClockActivity : AppCompatActivity() {
     }
     
     override fun onBackPressed() {
-        // Impede de voltar para o painel sem ser pelo menu secreto
+        // Impede voltar sem senha
     }
 }
