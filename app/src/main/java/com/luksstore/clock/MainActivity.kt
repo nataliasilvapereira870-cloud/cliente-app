@@ -34,6 +34,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var keyInput: EditText
     private lateinit var dynamicMenuContainer: LinearLayout
     
+    // Banner de Notificação
+    private lateinit var layoutNotification: LinearLayout
     private lateinit var tvNotificationBanner: TextView
     
     private lateinit var menuDownload: LinearLayout
@@ -84,6 +86,7 @@ class MainActivity : AppCompatActivity() {
         keyInput = findViewById(R.id.keyInput)
         dynamicMenuContainer = findViewById(R.id.dynamicMenuContainer)
         
+        layoutNotification = findViewById(R.id.layoutNotification)
         tvNotificationBanner = findViewById(R.id.tvNotificationBanner)
         
         menuDownload = findViewById(R.id.menuDownload)
@@ -112,6 +115,10 @@ class MainActivity : AppCompatActivity() {
         findViewById<ImageView>(R.id.menuBtn).setOnClickListener { v ->
             v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY) 
             drawer.openDrawer(GravityCompat.START) 
+        }
+        
+        findViewById<ImageButton>(R.id.btnCloseNotification).setOnClickListener {
+            layoutNotification.visibility = View.GONE
         }
         
         loadTheme()
@@ -161,9 +168,9 @@ class MainActivity : AppCompatActivity() {
                 
                 if (isActive && message.isNotEmpty()) {
                     tvNotificationBanner.text = message
-                    tvNotificationBanner.visibility = View.VISIBLE
+                    layoutNotification.visibility = View.VISIBLE
                 } else {
-                    tvNotificationBanner.visibility = View.GONE
+                    layoutNotification.visibility = View.GONE
                 }
             }
         }
