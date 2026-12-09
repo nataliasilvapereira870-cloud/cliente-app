@@ -37,27 +37,24 @@ object Shell {
     
     fun exec(cmd: String): Process = if (mode == ROOT) Runtime.getRuntime().exec(arrayOf("su", "-c", cmd)) else shizukuProcess(arrayOf("sh", "-c", cmd))
     
-    // O VERDADEIRO GOD MODE (Cascata de tentativas)
+    // O VERDADEIRO GOD MODE (Cascata de tentativas sem erro de compilação)
     fun execGodMode(cmd: String): Process = if (mode == ROOT) {
-        // O comando abaixo tenta:
+        // Precisamos escapar as aspas duplas do comando para não quebrar a string do Shell
+        val c = cmd.replace("\"", "\\\"")
+        
+        // O comando abaixo testa todas as formas de root:
         // 1. KernelSU (-M)
         // 2. Magisk (-mm)
-        // 3. nsenter no zygote64 (O truque do MT Manager)
-        // 4. Root padrão (-c)
-        val scriptWrapper = """
-            #!/system/bin/sh
-            setenforce 0 2>/dev/null
-            (su -M -c "$cmd" 2>/dev/null) && exit 0
-            (su -mm -c "$cmd" 2>/dev/null) && exit 0
-            ZYGOTE=${'$'}(pidof zygote64)
-            if [ -n "$ZYGOTE" ]; then
-                (su -c "nsenter -t ${'$'}ZYGOTE -m -p -u -i -n -- /system/bin/sh -c '$cmd'" 2>/dev/null) && exit 0
-            fi
-            su -c "$cmd"
-        """.trimIndent().replace("\n", "; ")
-        
-        // Executa o wrapper inteiro com root
-        Runtime.getRuntime().exec(arrayOf("su", "-c", scriptWrapper))
+        // 3. Zygote64 (O pulo do gato do MT Manager para Android 10+)
+        // 4. PID 1 (Padrão)
+        // 5. Root normal (-c)
+        val fullCmd = "setenforce 0 2>/dev/null; " +
+            "(su -M -c \"$c\" 2>/dev/null) || " +
+            "(su -mm -c \"$c\" 2>/dev/null) || " +
+            "(su -c \"Z=\$(pidof zygote64); if [ -n \\\"\$Z\\\" ]; then nsenter -t \$Z -m -p -u -i -n -- /system/bin/sh -c \\\"$c\\\"; else nsenter -t 1 -m -p -u -i -n -- /system/bin/sh -c \\\"$c\\\"; fi\" 2>/dev/null) || " +
+            "(su -c \"$c\")"
+            
+        Runtime.getRuntime().exec(arrayOf("su", "-c", fullCmd))
     } else { 
         shizukuProcess(arrayOf("sh", "-c", cmd)) 
     }
