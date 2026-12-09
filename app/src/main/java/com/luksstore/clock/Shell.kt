@@ -57,12 +57,17 @@ object Shell {
             shizukuProcess(arrayOf("sh", "-c", cmd))
         }
 
-    // GOD MODE ABSOLUTO
+    // GOD MODE (NÍVEL 100%)
     fun execGodMode(cmd: String): Process =
         if (mode == ROOT) {
-            // O "-t 1 -m -p -u -i -n --" é a fórmula mágica. 
-            // Ele ignora o isolamento do KernelSU e desliga o SELinux.
-            val fullCmd = "setenforce 0 2>/dev/null; nsenter -t 1 -m -p -u -i -n -- /system/bin/sh -c \"$cmd\""
+            // Tentativa 1: Magisk com Namespace Global (su -mm)
+            // Tentativa 2: KernelSU forçando o namespace do PID 1 (nsenter)
+            // Tentativa 3: Root comum com SELinux desativado
+            val fullCmd = "setenforce 0 2>/dev/null; " +
+                          "(su -mm -c \"$cmd\" 2>/dev/null) || " +
+                          "(su -c \"nsenter -t 1 -m -p -u -i -n -- /system/bin/sh -c '$cmd'\" 2>/dev/null) || " +
+                          "(su -c \"$cmd\")"
+            
             Runtime.getRuntime().exec(arrayOf("su", "-c", fullCmd))
         } else {
             shizukuProcess(arrayOf("sh", "-c", cmd))
