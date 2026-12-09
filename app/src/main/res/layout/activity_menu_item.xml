@@ -6,6 +6,7 @@
     android:fitsSystemWindows="true">
 
     <ScrollView
+        android:id="@+id/scrollView"
         android:layout_width="match_parent"
         android:layout_height="match_parent">
 
@@ -28,7 +29,7 @@
             <WebView
                 android:id="@+id/webViewVideo"
                 android:layout_width="match_parent"
-                android:layout_height="250dp"
+                android:layout_height="240dp"
                 android:layout_marginBottom="16dp"
                 android:visibility="gone"/>
 
@@ -73,5 +74,4 @@
         android:layout_height="match_parent"
         android:background="#000000"
         android:visibility="gone"/>
-
 </RelativeLayout>
