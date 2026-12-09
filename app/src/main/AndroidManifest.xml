@@ -2,25 +2,37 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+    <uses-permission android:name="android.permission.VIBRATE"/> 
+    
+    <!-- PERMISSÃO PARA INSTALAR APK AUTOMÁTICO (OTA) -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    
     <queries>
         <package android:name="com.topjohnwu.magisk"/>
         <package android:name="me.weishu.kernelsu"/>
         <package android:name="moe.shizuku.privileged.api"/>
     </queries>
+    
     <application
         android:label="Relógio"
         android:icon="@drawable/ic_launcher"
         android:theme="@style/Theme.Clock">
         
+        <!-- SPLASH É O LAUNCHER (Porta de entrada) -->
         <activity 
-            android:name=".MainActivity" 
+            android:name=".SplashActivity" 
             android:exported="true"
-            android:windowSoftInputMode="adjustResize">
+            android:theme="@style/Theme.AppCompat.NoActionBar">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        
+        <activity 
+            android:name=".MainActivity" 
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize"/>
         
         <activity 
             android:name=".TerminalActivity" 
@@ -29,10 +41,19 @@
             android:theme="@style/Theme.AppCompat.NoActionBar" />
             
         <activity android:name=".MenuItemActivity" android:exported="false" />
-        
-        <!-- NOVAS TELAS ADICIONADAS AQUI -->
         <activity android:name=".SupportActivity" android:exported="false" />
         <activity android:name=".FakeClockActivity" android:exported="false" android:theme="@style/Theme.AppCompat.Light.NoActionBar"/>
+
+        <!-- FILE PROVIDER PARA O SISTEMA DE ATUALIZAÇÃO OTA -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/provider_paths" />
+        </provider>
             
         <provider android:name="rikka.shizuku.ShizukuProvider"
             android:authorities="${applicationId}.shizuku"
