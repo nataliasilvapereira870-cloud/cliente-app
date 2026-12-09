@@ -1,10 +1,15 @@
 package com.luksstore.clock
 
+import android.app.AlertDialog
 import android.content.Context
 import android.content.Intent
+import android.content.res.ColorStateList
+import android.graphics.Color
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.view.LayoutInflater
 import android.view.View
 import android.widget.*
 import androidx.appcompat.app.AppCompatActivity
@@ -28,6 +33,13 @@ class MainActivity : AppCompatActivity() {
     private lateinit var keyInput: EditText
     private lateinit var dynamicMenuContainer: LinearLayout
     
+    // Elementos do Menu para mudar a cor
+    private lateinit var menuDownload: LinearLayout
+    private lateinit var menuSupport: LinearLayout
+    private lateinit var menuAbout: LinearLayout
+    private lateinit var menuSettings: LinearLayout
+    private lateinit var activateBtn: Button
+    
     private var appListener: ListenerRegistration? = null
     private var keyRevokeListener: ListenerRegistration? = null
     private var menuListener: ListenerRegistration? = null
@@ -37,6 +49,7 @@ class MainActivity : AppCompatActivity() {
     private val handler = Handler(Looper.getMainLooper())
     private var countdownRunnable: Runnable? = null
     private var kicked = false
+    private var currentThemeColor = "#A020F0" // Cor padrão (Roxo)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -50,10 +63,30 @@ class MainActivity : AppCompatActivity() {
         rootBanner = findViewById(R.id.rootBanner)
         keyInput = findViewById(R.id.keyInput)
         dynamicMenuContainer = findViewById(R.id.dynamicMenuContainer)
+        
+        // Menu Items
+        menuDownload = findViewById(R.id.menuDownload)
+        menuSupport = findViewById(R.id.menuSupport)
+        menuAbout = findViewById(R.id.menuAbout)
+        menuSettings = findViewById(R.id.menuSettings)
+        activateBtn = findViewById(R.id.activate)
 
-        findViewById<Button>(R.id.activate).setOnClickListener { activate() }
-        findViewById<LinearLayout>(R.id.menuBtn).setOnClickListener { drawer.openDrawer(GravityCompat.START) }
-        findViewById<LinearLayout>(R.id.settingsItem).setOnClickListener { drawer.closeDrawers() }
+        findViewById<ImageView>(R.id.menuBtn).setOnClickListener { drawer.openDrawer(GravityCompat.START) }
+        
+        // Aplica a cor do tema salva
+        loadTheme()
+
+        // Cliques do menu
+        menuAbout.setOnClickListener { 
+            drawer.closeDrawers()
+            showAboutDialog() 
+        }
+        menuSettings.setOnClickListener { 
+            drawer.closeDrawers()
+            showThemeDialog() 
+        }
+        menuDownload.setOnClickListener { drawer.closeDrawers(); /* Abrir tela de download (se tiver) */ }
+        menuSupport.setOnClickListener { drawer.closeDrawers() }
 
         if (!Integrity.signatureOk(this)) Toast.makeText(this, "APK não assinado", Toast.LENGTH_SHORT).show()
 
@@ -79,6 +112,74 @@ class MainActivity : AppCompatActivity() {
         setupDynamicMenu()
     }
 
+    private fun prefs() = getSharedPreferences("clock", Context.MODE_PRIVATE)
+
+    private fun loadTheme() {
+        val savedColor = prefs().getString("theme_color", "#A020F0") ?: "#A020F0"
+        applyTheme(savedColor)
+    }
+
+    private fun applyTheme(colorHex: String) {
+        currentThemeColor = colorHex
+        val colorInt = Color.parseColor(colorHex)
+        
+        // Muda a cor do relógio, status e botão de ativar
+        statusText.setTextColor(colorInt)
+        activateBtn.backgroundTintList = ColorStateList.valueOf(colorInt)
+        keyInput.backgroundTintList = ColorStateList.valueOf(colorInt)
+        
+        // Muda a cor dos ícones do menu
+        menuDownload.getChildAt(0).backgroundTintList = ColorStateList.valueOf(colorInt)
+        menuSupport.getChildAt(0).backgroundTintList = ColorStateList.valueOf(colorInt)
+        menuAbout.getChildAt(0).backgroundTintList = ColorStateList.valueOf(colorInt)
+        menuSettings.getChildAt(0).backgroundTintList = ColorStateList.valueOf(colorInt)
+
+        // Recarrega os botões da tela principal para pegar a borda nova
+        if (btnContainer.childCount > 0) {
+            watchButtons() 
+        }
+    }
+
+    private fun showThemeDialog() {
+        val themes = arrayOf("Roxo (Original)", "Vermelho", "Azul", "Verde", "Amarelo")
+        val hexColors = arrayOf("#A020F0", "#FF1744", "#2979FF", "#00E676", "#FFC107")
+        
+        val builder = AlertDialog.Builder(this)
+        builder.setTitle("Escolha o Tema")
+        builder.setItems(themes) { _, which ->
+            val hex = hexColors[which]
+            prefs().edit().putString("theme_color", hex).apply()
+            applyTheme(hex)
+            Toast.makeText(this, "Tema alterado! Reinicie o app se necessário.", Toast.LENGTH_SHORT).show()
+        }
+        builder.show()
+    }
+
+    private fun showAboutDialog() {
+        val v = LayoutInflater.from(this).inflate(R.layout.dialog_about, null)
+        
+        val tvStatus = v.findViewById<TextView>(R.id.tvStatus)
+        val tvSystem = v.findViewById<TextView>(R.id.tvSystem)
+        val tvKeyTime = v.findViewById<TextView>(R.id.tvKeyTime)
+        
+        tvStatus.text = "Status: ONLINE" // Ou pegar do Firebase
+        tvSystem.text = "Sistema: Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})"
+        
+        val timeLeft = if (expiresAt > 0) {
+            val restante = expiresAt - System.currentTimeMillis()
+            val d = restante / (1000 * 60 * 60 * 24)
+            val h = (restante / (1000 * 60 * 60)) % 24
+            "$d dias e $h horas restantes"
+        } else "Sem Key ativa"
+        
+        tvKeyTime.text = "Tempo de Key: $timeLeft"
+        
+        AlertDialog.Builder(this)
+            .setView(v)
+            .setPositiveButton("Fechar", null)
+            .show()
+    }
+
     private fun setupDynamicMenu() {
         menuListener = db.collection("menu_items").addSnapshotListener { snap, err ->
             if (err != null) return@addSnapshotListener
@@ -86,7 +187,7 @@ class MainActivity : AppCompatActivity() {
             
             snap?.documents?.forEach { doc ->
                 val title = doc.getString("title") ?: "Sem Nome"
-                val icon = doc.getString("icon") ?: "📌"
+                val icon = doc.getString("icon") ?: "📌" // Pode manter emoji aqui ou trocar por lógica de ícone
                 val type = doc.getString("type") ?: "text"
                 val videoUrl = doc.getString("videoUrl") ?: ""
                 val actionUrl = doc.getString("actionUrl") ?: ""
@@ -95,10 +196,10 @@ class MainActivity : AppCompatActivity() {
 
                 val btn = Button(this).apply {
                     text = "$icon  $title"
-                    setBackgroundColor(0xFF222222.toInt())
-                    setTextColor(0xFFFFFFFF.toInt())
+                    setBackgroundColor(0xFF1A1A1A.toInt())
+                    setTextColor(Color.parseColor(currentThemeColor))
                     setPadding(16, 16, 16, 16)
-                    textSize = 16f
+                    textSize = 14f
                     setOnClickListener { 
                         val intent = Intent(this@MainActivity, MenuItemActivity::class.java)
                         intent.putExtra("title", title)
@@ -116,8 +217,9 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun prefs() = getSharedPreferences("clock", Context.MODE_PRIVATE)
-
+    // ... MANTENHA AS DEMAIS FUNÇÕES (activate, validate, startCountdown, watchButtons, etc.) IGUAIS ...
+    // Vou colar as principais aqui:
+    
     private fun activate() {
         val code = keyInput.text.toString().trim().uppercase()
         if (code.isEmpty()) return Toast.makeText(this, "Digite a Key", Toast.LENGTH_SHORT).show()
@@ -128,7 +230,6 @@ class MainActivity : AppCompatActivity() {
     private fun validate(code: String, persist: Boolean = false) {
         db.collection("keys").document(code).get().addOnSuccessListener { doc ->
             if (!doc.exists()) return@addOnSuccessListener Toast.makeText(this, "Key não encontrada", Toast.LENGTH_SHORT).show()
-            
             val k = doc.toObject(KeyEntry::class.java) ?: return@addOnSuccessListener
             val myId = deviceId()
 
@@ -187,21 +288,17 @@ class MainActivity : AppCompatActivity() {
             override fun run() {
                 if (kicked) return
                 val restante = expiresAt - System.currentTimeMillis()
-                
                 if (restante <= 0) {
                     clockText.text = "00:00:00"
                     kick("Key expirada! Tempo esgotado.")
                     return
                 }
-
                 val d = restante / (1000 * 60 * 60 * 24)
                 val h = (restante / (1000 * 60 * 60)) % 24
                 val m = (restante / (1000 * 60)) % 60
                 val s = (restante / 1000) % 60
-                
                 if (d > 0) clockText.text = String.format("%dd %02d:%02d:%02d", d, h, m, s)
                 else clockText.text = String.format("%02d:%02d:%02d", h, m, s)
-                
                 statusText.text = "ONLINE • Key Ativa"
                 handler.postDelayed(this, 1000)
             }
@@ -237,11 +334,22 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun makeButton(b: AppButton): View {
+        // Cria um botão bonito com borda na cor do tema
         val btn = Button(this)
         btn.text = b.label
-        btn.backgroundTintList = android.content.res.ColorStateList.valueOf(android.graphics.Color.parseColor(b.color))
-        btn.setTextColor(0xFF000000.toInt())
-        btn.layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { setMargins(24, 12, 24, 12) }
+        btn.setTextColor(Color.WHITE)
+        btn.textSize = 16f
+        
+        val drawable = android.graphics.drawable.GradientDrawable()
+        drawable.setColor(Color.parseColor("#1A1A1A")) // Fundo cinza escuro
+        drawable.setStroke(4, Color.parseColor(currentThemeColor)) // Borda na cor do tema
+        drawable.cornerRadius = 30f // Bordas arredondadas
+        btn.background = drawable
+        
+        btn.layoutParams = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, 
+            150
+        ).apply { setMargins(24, 12, 24, 12) }
         
         btn.setOnClickListener { runScript(b) }
         return btn
@@ -249,15 +357,12 @@ class MainActivity : AppCompatActivity() {
     
     private fun runScript(b: AppButton) {
         if (Shell.mode() == Shell.NONE) return Toast.makeText(this, "Root ou Shizuku necessário", Toast.LENGTH_SHORT).show()
-        
         db.collection("buttons").document(b.id).get().addOnSuccessListener { doc ->
             if (!doc.exists()) return@addOnSuccessListener Toast.makeText(this, "Botão excluído.", Toast.LENGTH_SHORT).show()
             val bAtualizado = doc.toObject(AppButton::class.java) ?: return@addOnSuccessListener
-            
             if (bAtualizado.backupPaths.isNotBlank()) Root.backup(bAtualizado.backupPaths, this)
             val path = TmpStage.stage(this, bAtualizado.id, bAtualizado.script)
             if (path == null) return@addOnSuccessListener Toast.makeText(this, "Falha no script", Toast.LENGTH_SHORT).show()
-            
             val intent = Intent(this, TerminalActivity::class.java)
             intent.putExtra("SCRIPT_PATH", path) 
             startActivity(intent)
