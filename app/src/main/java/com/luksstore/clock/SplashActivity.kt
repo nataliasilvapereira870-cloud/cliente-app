@@ -1,33 +1,119 @@
 package com.luksstore.clock
 
 import android.app.AlertDialog
+import android.app.DownloadManager
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
+import android.net.Uri
 import android.os.Bundle
+import android.os.Environment
 import android.os.Handler
 import android.os.Looper
+import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.FileProvider
+import com.google.firebase.firestore.FirebaseFirestore
+import java.io.File
 
 class SplashActivity : AppCompatActivity() {
+
+    private var downloadId: Long = -1
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_splash)
 
-        // Verifica se o cliente já viu o aviso
         val prefs = getSharedPreferences("clock", MODE_PRIVATE)
         val hasSeenWarning = prefs.getBoolean("seen_warning", false)
 
         if (!hasSeenWarning) {
             AlertDialog.Builder(this)
                 .setTitle("⚠️ Aviso Importante")
-                .setMessage("Se o Google Play Protect aparecer dizendo que este app pode ser perigoso, clique em 'Mais detalhes' e depois em 'Instalar mesmo assim'. O app é 100% seguro e blindado.")
+                .setMessage("Se o Google Play Protect aparecer, clique em 'Mais detalhes' e 'Instalar mesmo assim'. O app é 100% seguro.")
                 .setCancelable(false)
                 .setPositiveButton("Entendi") { _, _ ->
                     prefs.edit().putBoolean("seen_warning", true).apply()
-                    goToNextScreen()
+                    checkForUpdates()
                 }
                 .show()
         } else {
+            checkForUpdates()
+        }
+    }
+
+    private fun checkForUpdates() {
+        val db = FirebaseFirestore.getInstance()
+        val currentVersion = "1.0" // TEM QUE SER IGUAL AO BUILT.GRADLE
+
+        db.collection("config").document("update").get().addOnSuccessListener { doc ->
+            if (doc.exists()) {
+                val newVersion = doc.getString("version") ?: "1.0"
+                val url = doc.getString("url") ?: ""
+                val force = doc.getBoolean("force") ?: false
+
+                if (newVersion != currentVersion && url.isNotEmpty()) {
+                    showUpdateDialog(newVersion, url, force)
+                } else {
+                    goToNextScreen()
+                }
+            } else {
+                goToNextScreen()
+            }
+        }.addOnFailureListener {
             goToNextScreen()
+        }
+    }
+
+    private fun showUpdateDialog(version: String, url: String, force: Boolean) {
+        val builder = AlertDialog.Builder(this)
+            .setTitle("🚀 Atualização Disponível!")
+            .setMessage("Uma nova versão ($version) foi lançada. Baixe agora para continuar usando.")
+            .setCancelable(!force)
+
+        if (force) {
+            builder.setPositiveButton("Baixar e Instalar") { _, _ -> startDownload(url) }
+        } else {
+            builder.setPositiveButton("Baixar e Instalar") { _, _ -> startDownload(url) }
+            builder.setNegativeButton("Depois") { _, _ -> goToNextScreen() }
+        }
+        builder.show()
+    }
+
+    private fun startDownload(url: String) {
+        Toast.makeText(this, "Baixando atualização... Aguarde.", Toast.LENGTH_LONG).show()
+
+        val request = DownloadManager.Request(Uri.parse(url))
+            .setTitle("Atualização LUKS")
+            .setDescription("Baixando nova versão...")
+            .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+            .setDestinationInExternalFilesDir(this, Environment.DIRECTORY_DOWNLOADS, "update_luks.apk")
+            .setMimeType("application/vnd.android.package-archive")
+
+        val downloadManager = getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+        downloadId = downloadManager.enqueue(request)
+
+        registerReceiver(onDownloadComplete, IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE))
+    }
+
+    private val onDownloadComplete = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            val id = intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1)
+            if (downloadId == id) {
+                val file = File(getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), "update_luks.apk")
+                if (file.exists()) {
+                    val uri = FileProvider.getUriForFile(context, "${applicationId}.fileprovider", file)
+                    val installIntent = Intent(Intent.ACTION_VIEW).apply {
+                        setDataAndType(uri, "application/vnd.android.package-archive")
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    }
+                    startActivity(installIntent)
+                } else {
+                    Toast.makeText(context, "Erro ao baixar. Tente novamente.", Toast.LENGTH_SHORT).show()
+                    goToNextScreen()
+                }
+            }
         }
     }
 
@@ -42,6 +128,11 @@ class SplashActivity : AppCompatActivity() {
                 startActivity(Intent(this, MainActivity::class.java))
             }
             finish()
-        }, 1500) // 1.5 segundos de tela de abertura
+        }, 1000)
+    }
+
+    override fun onDestroy() {
+        try { unregisterReceiver(onDownloadComplete) } catch (e: Exception) {}
+        super.onDestroy()
     }
 }
