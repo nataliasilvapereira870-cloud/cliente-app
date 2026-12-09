@@ -49,7 +49,6 @@ object Shell {
         return method.invoke(null, cmd, null, null) as Process
     }
 
-    // COMANDO NORMAL (Universal)
     fun exec(cmd: String): Process =
         if (mode == ROOT) {
             Runtime.getRuntime().exec(arrayOf("su", "-c", cmd))
@@ -57,7 +56,7 @@ object Shell {
             shizukuProcess(arrayOf("sh", "-c", cmd))
         }
 
-    // Usando o mesmo comando universal
+    // Usando o mesmo comando universal (Sem nsenter)
     fun execGodMode(cmd: String): Process = exec(cmd)
 
     fun out(cmd: String): String = try {
