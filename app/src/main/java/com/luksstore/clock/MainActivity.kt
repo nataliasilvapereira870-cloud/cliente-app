@@ -41,11 +41,13 @@ class MainActivity : AppCompatActivity() {
     private lateinit var menuSupport: LinearLayout
     private lateinit var menuAbout: LinearLayout
     private lateinit var menuSettings: LinearLayout
+    private lateinit var menuInvite: LinearLayout // Menu de Convites
     
     private lateinit var icDownload: ImageView
     private lateinit var icSupport: ImageView
     private lateinit var icAbout: ImageView
     private lateinit var icSettings: ImageView
+    private lateinit var icInvite: ImageView // Ícone de Convites
     private lateinit var logoTop: ImageView
     
     private lateinit var activateBtn: Button
@@ -92,15 +94,19 @@ class MainActivity : AppCompatActivity() {
         menuSupport = findViewById(R.id.menuSupport)
         menuAbout = findViewById(R.id.menuAbout)
         menuSettings = findViewById(R.id.menuSettings)
+        menuInvite = findViewById(R.id.menuInvite)
         
         icDownload = menuDownload.getChildAt(0) as ImageView
         icSupport = menuSupport.getChildAt(0) as ImageView
         icAbout = menuAbout.getChildAt(0) as ImageView
         icSettings = menuSettings.getChildAt(0) as ImageView
+        icInvite = menuInvite.getChildAt(0) as ImageView
         activateBtn = findViewById(R.id.activate)
 
         activateBtn.setOnClickListener { v -> v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY); activate() }
         menuSupport.setOnClickListener { v -> v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY); drawer.closeDrawers(); startActivity(Intent(this, SupportActivity::class.java)); overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out) }
+        menuInvite.setOnClickListener { v -> v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY); drawer.closeDrawers(); startActivity(Intent(this, InviteActivity::class.java)); overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out) }
+        
         findViewById<ImageView>(R.id.menuBtn).setOnClickListener { v -> v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY); drawer.openDrawer(GravityCompat.START) }
         findViewById<ImageButton>(R.id.btnCloseNotification).setOnClickListener { layoutNotification.visibility = View.GONE }
         menuAbout.setOnClickListener { v -> v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY); drawer.closeDrawers(); showAboutDialog() }
@@ -152,6 +158,7 @@ class MainActivity : AppCompatActivity() {
         menuDownload.visibility = visibility
         menuSupport.visibility = visibility
         dynamicMenuContainer.visibility = visibility
+        // menuInvite e menuAbout e menuSettings ficam sempre visíveis
     }
 // --- FIM DA PARTE 1 ---
 // --- INÍCIO DA PARTE 2 ---
@@ -170,6 +177,7 @@ class MainActivity : AppCompatActivity() {
         icSupport.imageTintList = tintList
         icAbout.imageTintList = tintList
         icSettings.imageTintList = tintList
+        icInvite.imageTintList = tintList
         if (btnContainer.childCount > 0) watchButtons() 
     }
 
@@ -209,17 +217,6 @@ class MainActivity : AppCompatActivity() {
             "${restante / (1000 * 60 * 60 * 24)} dias, ${(restante / (1000 * 60 * 60)) % 24} horas e ${(restante / (1000 * 60)) % 60} minutos restantes"
         } else "Sem Key ativa"
         v.findViewById<TextView>(R.id.tvKeyTime).text = "Tempo de Key: $timeLeft"
-        
-        v.findViewById<Button>(R.id.btnShareRef).setOnClickListener {
-            val refCode = "LUKS-REF-${deviceId().take(6).uppercase()}"
-            val msg = "Use meu código de indicação no app LUKS STORE e ganhe desconto: $refCode"
-            val sendIntent = Intent().apply {
-                action = Intent.ACTION_SEND
-                putExtra(Intent.EXTRA_TEXT, msg)
-                type = "text/plain"
-            }
-            startActivity(Intent.createChooser(sendIntent, "Compartilhar Indicação"))
-        }
         
         AlertDialog.Builder(this).setView(v).setPositiveButton("Fechar", null).show()
     }
@@ -277,7 +274,8 @@ class MainActivity : AppCompatActivity() {
             }
         }
     }
-
+// --- FIM DA PARTE 2 ---
+// --- INÍCIO DA PARTE 3 ---
     private fun activate() { 
         val code = keyInput.text.toString().trim().uppercase()
         if (code.isEmpty()) return Toast.makeText(this, "Digite a Key", Toast.LENGTH_SHORT).show()
