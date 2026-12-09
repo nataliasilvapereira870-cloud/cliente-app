@@ -34,6 +34,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var keyInput: EditText
     private lateinit var dynamicMenuContainer: LinearLayout
     
+    private lateinit var tvNotificationBanner: TextView
+    
     private lateinit var menuDownload: LinearLayout
     private lateinit var menuSupport: LinearLayout
     private lateinit var menuAbout: LinearLayout
@@ -49,6 +51,7 @@ class MainActivity : AppCompatActivity() {
     private var appListener: ListenerRegistration? = null
     private var keyRevokeListener: ListenerRegistration? = null
     private var menuListener: ListenerRegistration? = null
+    private var notificationListener: ListenerRegistration? = null
     
     private var currentKey = ""
     private var expiresAt = 0L
@@ -80,6 +83,8 @@ class MainActivity : AppCompatActivity() {
         rootBanner = findViewById(R.id.rootBanner)
         keyInput = findViewById(R.id.keyInput)
         dynamicMenuContainer = findViewById(R.id.dynamicMenuContainer)
+        
+        tvNotificationBanner = findViewById(R.id.tvNotificationBanner)
         
         menuDownload = findViewById(R.id.menuDownload)
         menuSupport = findViewById(R.id.menuSupport)
@@ -144,6 +149,24 @@ class MainActivity : AppCompatActivity() {
         }
         
         setupDynamicMenu()
+        watchNotifications() 
+    }
+    
+    private fun watchNotifications() {
+        notificationListener = db.collection("config").document("notification").addSnapshotListener { snap, err ->
+            if (err != null) return@addSnapshotListener
+            if (snap != null && snap.exists()) {
+                val isActive = snap.getBoolean("active") ?: false
+                val message = snap.getString("message") ?: ""
+                
+                if (isActive && message.isNotEmpty()) {
+                    tvNotificationBanner.text = message
+                    tvNotificationBanner.visibility = View.VISIBLE
+                } else {
+                    tvNotificationBanner.visibility = View.GONE
+                }
+            }
+        }
     }
     
     private fun setMenuLockedState(isLocked: Boolean) {
@@ -152,8 +175,7 @@ class MainActivity : AppCompatActivity() {
         menuSupport.visibility = visibility
         dynamicMenuContainer.visibility = visibility
     }
-
-    private fun prefs() = getSharedPreferences("clock", Context.MODE_PRIVATE)
+        private fun prefs() = getSharedPreferences("clock", Context.MODE_PRIVATE)
 
     private fun loadTheme() {
         val savedColor = prefs().getString("theme_color", "#A020F0") ?: "#A020F0"
@@ -445,6 +467,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         appListener?.remove(); keyRevokeListener?.remove(); menuListener?.remove()
+        notificationListener?.remove()
         countdownRunnable?.let { handler.removeCallbacks(it) }; super.onDestroy()
     }
 }
