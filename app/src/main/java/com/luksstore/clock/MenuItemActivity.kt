@@ -4,16 +4,19 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.view.View
+import android.view.ViewGroup
 import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.webkit.WebViewClient
-import android.widget.Button
-import android.widget.TextView
-import android.widget.Toast
+import android.widget.*
 import androidx.appcompat.app.AppCompatActivity
 import java.util.*
 
 class MenuItemActivity : AppCompatActivity() {
+
+    private lateinit var fullscreenView: FrameLayout
+    private var customView: View? = null
+    private var customViewCallback: WebChromeClient.CustomViewCallback? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -31,6 +34,7 @@ class MenuItemActivity : AppCompatActivity() {
         val btnAction = findViewById<Button>(R.id.btnAction)
         val btnScript = findViewById<Button>(R.id.btnRunScript)
         val tvDesc = findViewById<TextView>(R.id.tvDescription)
+        fullscreenView = findViewById(R.id.fullscreenView)
 
         tvTitle.text = title
         tvDesc.text = description
@@ -39,13 +43,34 @@ class MenuItemActivity : AppCompatActivity() {
             webView.visibility = View.VISIBLE
             val videoId = extractYouTubeId(videoUrl)
             if (videoId != null) {
-                val embedUrl = "https://www.youtube.com/embed/$videoId?rel=0"
-                
+                val embedUrl = "https://www.youtube.com/embed/$videoId?rel=0&autoplay=1&mute=1"
                 webView.settings.javaScriptEnabled = true
                 webView.settings.domStorageEnabled = true
+                webView.settings.mediaPlaybackRequiresUserGesture = false
+
+                // TELA CHEIA CORRIGIDA
+                webView.webChromeClient = object : WebChromeClient() {
+                    override fun onShowCustomView(view: View, callback: CustomViewCallback) {
+                        if (customView != null) { onHideCustomView(); return }
+                        customView = view
+                        customViewCallback = callback
+                        fullscreenView.addView(view, FrameLayout.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT,
+                            ViewGroup.LayoutParams.MATCH_PARENT
+                        ))
+                        fullscreenView.visibility = View.VISIBLE
+                        webView.visibility = View.GONE
+                    }
+
+                    override fun onHideCustomView() {
+                        fullscreenView.removeView(customView)
+                        fullscreenView.visibility = View.GONE
+                        webView.visibility = View.VISIBLE
+                        customView = null
+                        customViewCallback?.onCustomViewHidden()
+                    }
+                }
                 
-                // WebChromeClient e WebViewClient padrão (sem tela cheia bugada)
-                webView.webChromeClient = WebChromeClient()
                 webView.webViewClient = WebViewClient()
                 webView.loadUrl(embedUrl)
             } else {
@@ -57,23 +82,15 @@ class MenuItemActivity : AppCompatActivity() {
             btnAction.visibility = View.VISIBLE
             btnAction.text = if (type == "download") "BAIXAR ARQUIVO" else "ACESSAR LINK"
             btnAction.setOnClickListener {
-                try {
-                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(actionUrl)))
-                } catch (e: Exception) {
-                    Toast.makeText(this, "Link inválido!", Toast.LENGTH_SHORT).show()
-                }
+                try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(actionUrl))) } 
+                catch (e: Exception) { Toast.makeText(this, "Link inválido!", Toast.LENGTH_SHORT).show() }
             }
-        } else {
-            btnAction.visibility = View.GONE
-        }
+        } else { btnAction.visibility = View.GONE }
 
         if (scriptCode.isNotBlank()) {
             btnScript.visibility = View.VISIBLE
             btnScript.setOnClickListener {
-                if (Shell.mode() == Shell.NONE) {
-                    Toast.makeText(this, "Root necessário para análise.", Toast.LENGTH_SHORT).show()
-                    return@setOnClickListener
-                }
+                if (Shell.mode() == Shell.NONE) return@setOnClickListener Toast.makeText(this, "Root necessário.", Toast.LENGTH_SHORT).show()
                 val path = TmpStage.stage(this, UUID.randomUUID().toString().take(8), scriptCode)
                 if (path != null) {
                     val intent = Intent(this, TerminalActivity::class.java)
@@ -81,8 +98,14 @@ class MenuItemActivity : AppCompatActivity() {
                     startActivity(intent)
                 }
             }
+        } else { btnScript.visibility = View.GONE }
+    }
+    
+    override fun onBackPressed() {
+        if (customView != null) {
+            (findViewById<WebView>(R.id.webViewVideo).webChromeClient as WebChromeClient).onHideCustomView()
         } else {
-            btnScript.visibility = View.GONE
+            super.onBackPressed()
         }
     }
 
