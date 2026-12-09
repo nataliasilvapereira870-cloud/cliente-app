@@ -6,6 +6,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.view.Gravity
 import android.view.View
+import android.view.WindowManager
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -19,10 +20,18 @@ class SupportActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        
+        // Bloqueia print e gravação de tela
+        window.setFlags(
+            WindowManager.LayoutParams.FLAG_SECURE,
+            WindowManager.LayoutParams.FLAG_SECURE
+        )
+        
         setContentView(R.layout.activity_support)
 
         chatContainer = findViewById(R.id.chatContainer)
-        scrollView = findViewById(R.id.chatContainer.parent as View).parent as ScrollView
+        // AQUI ESTÁ A CORREÇÃO: Usando o ID que criamos no XML
+        scrollView = findViewById(R.id.scrollViewChat) 
 
         addBotMessage("Olá! Sou a IA de suporte da LUKS STORE. Selecione o erro que está enfrentando abaixo.")
 
