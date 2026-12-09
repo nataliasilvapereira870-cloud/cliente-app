@@ -5,7 +5,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.graphics.Color
-import android.media.SoundPool
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -57,11 +56,8 @@ class MainActivity : AppCompatActivity() {
     
     private lateinit var activateBtn: Button
     
-    // VARIAVEIS DE SOM E CONFETTE
+    // APENAS O CONFETTE FICOU (Som removido)
     private lateinit var konfettiView: KonfettiView
-    private lateinit var soundPool: SoundPool
-    private var soundClick = 0
-    private var soundSuccess = 0
     
     private var appListener: ListenerRegistration? = null
     private var keyRevokeListener: ListenerRegistration? = null
@@ -113,19 +109,17 @@ class MainActivity : AppCompatActivity() {
         icInvite = menuInvite.getChildAt(0) as ImageView
         activateBtn = findViewById(R.id.activate)
 
-        // INICIALIZA SONS E CONFETES
-        soundPool = SoundPool.Builder().setMaxStreams(5).build()
-        soundClick = soundPool.load(this, R.raw.click, 1)
-        soundSuccess = soundPool.load(this, R.raw.success, 1)
+        // Inicializa apenas o Confete
         konfettiView = findViewById(R.id.konfettiView)
 
-        activateBtn.setOnClickListener { v -> v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY); playSound(soundClick); activate() }
-        menuSupport.setOnClickListener { v -> v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY); playSound(soundClick); drawer.closeDrawers(); startActivity(Intent(this, SupportActivity::class.java)); overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out) }
-        menuInvite.setOnClickListener { v -> v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY); playSound(soundClick); drawer.closeDrawers(); startActivity(Intent(this, InviteActivity::class.java)); overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out) }
-        findViewById<ImageView>(R.id.menuBtn).setOnClickListener { v -> v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY); playSound(soundClick); drawer.openDrawer(GravityCompat.START) }
+        // Cliques sem som (apenas vibração e ação)
+        activateBtn.setOnClickListener { v -> v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY); activate() }
+        menuSupport.setOnClickListener { v -> v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY); drawer.closeDrawers(); startActivity(Intent(this, SupportActivity::class.java)); overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out) }
+        menuInvite.setOnClickListener { v -> v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY); drawer.closeDrawers(); startActivity(Intent(this, InviteActivity::class.java)); overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out) }
+        findViewById<ImageView>(R.id.menuBtn).setOnClickListener { v -> v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY); drawer.openDrawer(GravityCompat.START) }
         findViewById<ImageButton>(R.id.btnCloseNotification).setOnClickListener { layoutNotification.visibility = View.GONE }
-        menuAbout.setOnClickListener { v -> v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY); playSound(soundClick); drawer.closeDrawers(); showAboutDialog() }
-        menuSettings.setOnClickListener { v -> v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY); playSound(soundClick); drawer.closeDrawers(); showSettingsDialog() }
+        menuAbout.setOnClickListener { v -> v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY); drawer.closeDrawers(); showAboutDialog() }
+        menuSettings.setOnClickListener { v -> v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY); drawer.closeDrawers(); showSettingsDialog() }
 
         loadTheme()
         setMenuLockedState(true)
@@ -148,10 +142,6 @@ class MainActivity : AppCompatActivity() {
         }
         setupDynamicMenu()
         watchNotifications() 
-    }
-    
-    private fun playSound(soundId: Int) {
-        if (soundId != 0) { soundPool.play(soundId, 1f, 1f, 0, 0, 1f) }
     }
     
     private fun watchNotifications() {
@@ -370,8 +360,7 @@ class MainActivity : AppCompatActivity() {
         kicked = false; expiresAt = exp; lockView.visibility = View.GONE; btnContainer.visibility = View.VISIBLE
         setMenuLockedState(false); watchButtons(); watchConfig(); watchKeyRevocation(); startCountdown()
         
-        // TOCA O SOM E DISPARA O CONFETTE
-        playSound(soundSuccess)
+        // APENAS O CONFETTE NA ATIVAÇÃO (Som removido)
         val party = Party(
             speed = 0f,
             maxSpeed = 30f,
@@ -442,7 +431,7 @@ class MainActivity : AppCompatActivity() {
         }
         btn.background = drawable
         btn.layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 150).apply { setMargins(24, 12, 24, 12) }
-        btn.setOnClickListener { v -> v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY); playSound(soundClick); runScript(b) }
+        btn.setOnClickListener { v -> v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY); runScript(b) }
         return btn
     }
     
