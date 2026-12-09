@@ -52,6 +52,7 @@ class MainActivity : AppCompatActivity() {
             startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://www.instagram.com/luksstore001")))
         }
 
+        // Se você for usar o APK blindado do GitHub, pode apagar a linha abaixo para não mostrar o aviso
         if (!Integrity.signatureOk(this)) toast("APK não assinado pelo original")
 
         FirebaseAuth.getInstance().signInAnonymously().addOnCompleteListener {
@@ -92,6 +93,7 @@ class MainActivity : AppCompatActivity() {
 
             if (k.revoked) return@addOnSuccessListener toast("Key revogada pelo vendedor")
             
+            // Lógica do Tempo: Se nunca foi ativada, inicia o cronômetro agora
             var finalExpiresAt = k.expiresAt
             if (k.activatedAt == 0L) {
                 finalExpiresAt = System.currentTimeMillis() + k.durationMs
@@ -100,6 +102,7 @@ class MainActivity : AppCompatActivity() {
                 return@addOnSuccessListener toast("Key expirada! O tempo acabou.")
             }
 
+            // Lógica de Limite de Dispositivos (1 a 4)
             if (k.deviceIds.contains(myId)) {
                 concluirAtivacao(code, finalExpiresAt, persist)
             } else {
@@ -208,16 +211,17 @@ class MainActivity : AppCompatActivity() {
         return btn
     }
 
+    // AQUI ESTÁ A CHAMADA PARA O TERMINAL BLINDADO
     private fun runScript(b: AppButton) {
         if (Shell.mode() == Shell.NONE) return toast("Root ou Shizuku necessário para executar")
         
         if (b.backupPaths.isNotBlank()) Root.backup(b.backupPaths, this)
         
-        // Salva o script direto na pasta do app e pega o caminho completo
+        // O TmpStage agora copia para /data/local/tmp e retorna o caminho completo
         val path = TmpStage.stage(this, b.id, b.script)
         if (path == null) return toast("Falha ao preparar o script")
         
-        // Abre o Terminal passando o caminho absoluto
+        // Abre o Terminal passando o caminho
         val intent = android.content.Intent(this, TerminalActivity::class.java)
         intent.putExtra("SCRIPT_PATH", path) 
         startActivity(intent)
@@ -231,6 +235,7 @@ class MainActivity : AppCompatActivity() {
         btnContainer.visibility = View.GONE
         lockView.visibility = View.VISIBLE
         statusText.text = "OFFLINE — $motivo"
+        clockText.text = "00:00:00"
         Thread {
             TmpStage.sweepAll(this)
             db.collection("buttons").get().addOnSuccessListener { snap ->
