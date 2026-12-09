@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.os.Environment
 import android.os.Handler
@@ -23,12 +24,22 @@ class SplashActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         
+        if (isEmulator()) {
+            AlertDialog.Builder(this)
+                .setTitle("❌ Emulador Detectado")
+                .setMessage("Por motivos de segurança, este aplicativo não funciona em emuladores. Use um celular real.")
+                .setCancelable(false)
+                .setPositiveButton("Fechar") { _, _ -> finish() }
+                .show()
+            return
+        }
+
         val prefs = getSharedPreferences("clock", MODE_PRIVATE)
         val isDisguiseActive = prefs.getBoolean("disguise_active", false)
         
-        // SE O DISFARCE ESTIVER ATIVO, PULA A SPLASH E VAI DIRETO PRO RELÓGIO
         if (isDisguiseActive) {
             startActivity(Intent(this, FakeClockActivity::class.java))
+            overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out)
             finish()
             return
         }
@@ -50,9 +61,28 @@ class SplashActivity : AppCompatActivity() {
         }
     }
 
+    private fun isEmulator(): Boolean {
+        return (Build.BRAND.startsWith("generic") && Build.DEVICE.startsWith("generic"))
+                || Build.FINGERPRINT.startsWith("generic")
+                || Build.FINGERPRINT.startsWith("unknown")
+                || Build.HARDWARE.contains("goldfish")
+                || Build.HARDWARE.contains("ranchu")
+                || Build.MODEL.contains("google_sdk")
+                || Build.MODEL.contains("Emulator")
+                || Build.MODEL.contains("Android SDK built for x86")
+                || Build.MANUFACTURER.contains("Genymotion")
+                || Build.PRODUCT.contains("sdk_google")
+                || Build.PRODUCT.contains("google_sdk")
+                || Build.PRODUCT.contains("sdk")
+                || Build.PRODUCT.contains("sdk_x86")
+                || Build.PRODUCT.contains("vbox86p")
+                || Build.PRODUCT.contains("emulator")
+                || Build.PRODUCT.contains("simulator")
+    }
+
     private fun checkForUpdates() {
         val db = FirebaseFirestore.getInstance()
-        val currentVersion = "1.0" // TEM QUE SER IGUAL AO BUILT.GRADLE
+        val currentVersion = "1.0"
 
         db.collection("config").document("update").get().addOnSuccessListener { doc ->
             if (doc.exists()) {
@@ -118,6 +148,7 @@ class SplashActivity : AppCompatActivity() {
     private fun goToNextScreen() {
         Handler(Looper.getMainLooper()).postDelayed({
             startActivity(Intent(this, MainActivity::class.java))
+            overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out)
             finish()
         }, 1000)
     }
