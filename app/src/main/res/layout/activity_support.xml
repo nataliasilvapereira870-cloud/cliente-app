@@ -15,7 +15,9 @@
         android:padding="16dp"
         android:background="#151515"/>
 
+    <!-- ADICIONADO O ID AQUI -->
     <ScrollView
+        android:id="@+id/scrollViewChat"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
