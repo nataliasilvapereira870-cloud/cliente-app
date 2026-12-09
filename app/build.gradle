@@ -11,14 +11,13 @@ android {
         minSdk 24
         targetSdk 35
         versionCode 1
-        versionName "1.0"
+        versionName "1.0" // MUDE AQUI QUANDO FOR LANÇAR UMA ATUALIZAÇÃO
     }
     buildFeatures { viewBinding true; buildConfig true }
 
-    // BLINDAGEM ATIVADA
     buildTypes {
         release {
-            minifyEnabled true 
+            minifyEnabled true // BLINDAGEM ATIVADA
             shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
