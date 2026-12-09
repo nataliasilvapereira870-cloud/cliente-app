@@ -2,7 +2,6 @@ package com.luksstore.clock
 
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -54,11 +53,7 @@ class MainActivity : AppCompatActivity() {
 
         findViewById<Button>(R.id.activate).setOnClickListener { activate() }
         findViewById<LinearLayout>(R.id.menuBtn).setOnClickListener { drawer.openDrawer(GravityCompat.START) }
-        
-        // Exemplo de botão de settings, se você tiver ele no XML
-        findViewById<LinearLayout>(R.id.settingsItem).setOnClickListener { 
-            drawer.closeDrawers() 
-        }
+        findViewById<LinearLayout>(R.id.settingsItem).setOnClickListener { drawer.closeDrawers() }
 
         if (!Integrity.signatureOk(this)) Toast.makeText(this, "APK não assinado", Toast.LENGTH_SHORT).show()
 
@@ -91,56 +86,32 @@ class MainActivity : AppCompatActivity() {
             
             snap?.documents?.forEach { doc ->
                 val title = doc.getString("title") ?: "Sem Nome"
+                val icon = doc.getString("icon") ?: "📌"
                 val type = doc.getString("type") ?: "text"
-                val instruction = doc.getString("instruction") ?: ""
-                val content = doc.getString("content") ?: ""
-
-                if (instruction.isNotBlank()) {
-                    val tvInst = TextView(this).apply {
-                        text = instruction
-                        setPadding(16, 8, 16, 8)
-                        setTextColor(0xFFAAAAAA.toInt())
-                        textSize = 12f
-                    }
-                    dynamicMenuContainer.addView(tvInst)
-                }
+                val videoUrl = doc.getString("videoUrl") ?: ""
+                val actionUrl = doc.getString("actionUrl") ?: ""
+                val scriptCode = doc.getString("scriptCode") ?: ""
+                val description = doc.getString("description") ?: ""
 
                 val btn = Button(this).apply {
-                    text = title
-                    setBackgroundColor(0xFF333333.toInt())
+                    text = "$icon  $title"
+                    setBackgroundColor(0xFF222222.toInt())
                     setTextColor(0xFFFFFFFF.toInt())
-                    setOnClickListener { handleMenuItemClick(type, content, title) }
+                    setPadding(16, 16, 16, 16)
+                    textSize = 16f
+                    setOnClickListener { 
+                        val intent = Intent(this@MainActivity, MenuItemActivity::class.java)
+                        intent.putExtra("title", title)
+                        intent.putExtra("type", type)
+                        intent.putExtra("videoUrl", videoUrl)
+                        intent.putExtra("actionUrl", actionUrl)
+                        intent.putExtra("scriptCode", scriptCode)
+                        intent.putExtra("description", description)
+                        startActivity(intent)
+                        drawer.closeDrawers()
+                    }
                 }
                 dynamicMenuContainer.addView(btn)
-            }
-        }
-    }
-
-    private fun handleMenuItemClick(type: String, content: String, title: String) {
-        drawer.closeDrawers()
-        when (type) {
-            "link", "download" -> {
-                try {
-                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(content))
-                    startActivity(intent)
-                } catch (e: Exception) {
-                    Toast.makeText(this, "Não foi possível abrir o link.", Toast.LENGTH_SHORT).show()
-                }
-            }
-            "script" -> {
-                if (Shell.mode() == Shell.NONE) return Toast.makeText(this, "Root necessário para rodar análise.", Toast.LENGTH_SHORT).show()
-                val path = TmpStage.stage(this, UUID.randomUUID().toString().take(8), content)
-                if (path != null) {
-                    val intent = Intent(this, TerminalActivity::class.java)
-                    intent.putExtra("SCRIPT_PATH", path)
-                    startActivity(intent)
-                }
-            }
-            "text" -> {
-                androidx.appcompat.app.AlertDialog.Builder(this)
-                    .setTitle(title)
-                    .setMessage(content)
-                    .setPositiveButton("OK", null).show()
             }
         }
     }
@@ -279,7 +250,6 @@ class MainActivity : AppCompatActivity() {
     private fun runScript(b: AppButton) {
         if (Shell.mode() == Shell.NONE) return Toast.makeText(this, "Root ou Shizuku necessário", Toast.LENGTH_SHORT).show()
         
-        // A CORREÇÃO DO CACHE AQUI
         db.collection("buttons").document(b.id).get().addOnSuccessListener { doc ->
             if (!doc.exists()) return@addOnSuccessListener Toast.makeText(this, "Botão excluído.", Toast.LENGTH_SHORT).show()
             val bAtualizado = doc.toObject(AppButton::class.java) ?: return@addOnSuccessListener
