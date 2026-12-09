@@ -6,7 +6,6 @@ import android.net.Uri
 import android.os.Bundle
 import android.view.Gravity
 import android.view.View
-import android.view.WindowManager
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -20,47 +19,25 @@ class SupportActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        
-        // Bloqueia print e gravação de tela
-        window.setFlags(
-            WindowManager.LayoutParams.FLAG_SECURE,
-            WindowManager.LayoutParams.FLAG_SECURE
-        )
-        
         setContentView(R.layout.activity_support)
 
         chatContainer = findViewById(R.id.chatContainer)
-        // AQUI ESTÁ A CORREÇÃO: Usando o ID que criamos no XML
-        scrollView = findViewById(R.id.scrollViewChat) 
+        scrollView = findViewById(R.id.scrollViewChat)
 
         addBotMessage("Olá! Sou a IA de suporte da LUKS STORE. Selecione o erro que está enfrentando abaixo.")
 
         findViewById<Button>(R.id.btnErroPdcache).setOnClickListener {
-            handlePdcacheError()
+            addUserMessage("Deu erro 'Pdcache não encontrado'")
+            addBotMessage("Calma que é fácil resolver! Siga esses passos:\n\n1. Abra o Free Fire.\n2. Entre em uma partida de TREINAMENTO.\n3. Fique lá dentro por 1 a 3 minutos (para o jogo criar os arquivos).\n4. Feche o jogo e volte para executar o holograma.")
+            addInstagramButton()
         }
 
         findViewById<Button>(R.id.btnErroScript).setOnClickListener {
             addUserMessage("O Script não executa nada")
-            addBotMessage("Isso geralmente ocorre por falta de permissão de Root. Vá no seu Magisk/KernelSU e certifique-se de que o app 'Relógio' tem permissão de Superusuário concedida.")
+            addBotMessage("Isso geralmente é falta de Root. Siga esses passos:\n\n1. Abra a área de DOWNLOAD no menu lateral esquerdo.\n2. Baixe o KernelSU ou DF Root e assista ao vídeo passo a passo.\n3. Instale e conceda permissão de Root para o app.\n4. Teste novamente.")
+            addBotMessage("Se mesmo assim não der certo, consulte o suporte no Instagram abaixo.")
             addInstagramButton()
         }
-    }
-
-    private fun handlePdcacheError() {
-        addUserMessage("Deu erro 'Pdcache não encontrado'")
-        addBotMessage("Isso significa que o arquivo do jogo está protegido ou você não abriu o jogo antes.\n\n1. Abra o Free Fire, entre na Sala de Treino e feche.\n2. Se o erro continuar, execute o diagnóstico abaixo.")
-        
-        val btnDiag = Button(this).apply {
-            text = "🛠️ Executar Diagnóstico"
-            setBackgroundColor(Color.parseColor("#00E676"))
-            setTextColor(Color.BLACK)
-            setOnClickListener {
-                addUserMessage("Executei o diagnóstico.")
-                addBotMessage("O diagnóstico abriu no terminal. Tire um print da tela e envie no meu Instagram. Clique abaixo para falar comigo.")
-                addInstagramButton()
-            }
-        }
-        chatContainer.addView(btnDiag)
     }
 
     private fun addBotMessage(text: String) {
@@ -100,7 +77,7 @@ class SupportActivity : AppCompatActivity() {
 
     private fun addInstagramButton() {
         val btn = Button(this).apply {
-            text = "📸 Mandar Print no Instagram"
+            text = "📸 Consultar Suporte no Instagram"
             setBackgroundColor(Color.parseColor("#E1306C"))
             setTextColor(Color.WHITE)
             setOnClickListener {
