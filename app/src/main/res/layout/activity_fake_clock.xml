@@ -1,28 +1,44 @@
 <?xml version="1.0" encoding="utf-8"?>
-<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:fitsSystemWindows="true"
     android:background="#FAFAFA">
 
-    <!-- MENU SUPERIOR (3 pontinhos) -->
-    <ImageButton
-        android:id="@+id/btnMenuFake"
-        android:layout_width="48dp"
-        android:layout_height="48dp"
-        android:layout_alignParentTop="true"
-        android:layout_alignParentEnd="true"
-        android:layout_margin="8dp"
-        android:background="?attr/selectableItemBackgroundBorderless"
-        android:src="@android:drawable/ic_menu_more" />
+    <!-- Topo -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:padding="16dp"
+        android:gravity="center_vertical">
+        
+        <TextView
+            android:id="@+id/tvTitleFake"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="Relógio"
+            android:textColor="#000000"
+            android:textSize="24sp"
+            android:textStyle="bold"/>
+            
+        <ImageButton
+            android:id="@+id/btnMenuFake"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:src="@android:drawable/ic_menu_more" />
+    </LinearLayout>
 
-    <!-- CONTEÚDO DAS ABAS -->
+    <!-- Conteúdo -->
     <FrameLayout
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:layout_below="@id/btnMenuFake"
-        android:layout_above="@+id/bottomNav">
+        android:layout_height="0dp"
+        android:layout_weight="1">
 
-        <!-- ABA: RELÓGIO -->
+        <!-- ABA RELÓGIO -->
         <LinearLayout
             android:id="@+id/tabClock"
             android:layout_width="match_parent"
@@ -33,21 +49,21 @@
                 android:id="@+id/tvTime"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="10:10"
+                android:text="11:10"
                 android:textColor="#000000"
-                android:textSize="100sp"
+                android:textSize="90sp"
                 android:fontFamily="sans-serif-light" />
             <TextView
                 android:id="@+id/tvDate"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Seg, 26 de mai."
+                android:text="qua., 09 de dez."
                 android:textColor="#666666"
-                android:textSize="20sp"
+                android:textSize="18sp"
                 android:layout_marginTop="-16dp"/>
         </LinearLayout>
 
-        <!-- ABA: CRONÔMETRO -->
+        <!-- ABA CRONÔMETRO -->
         <LinearLayout
             android:id="@+id/tabStopwatch"
             android:layout_width="match_parent"
@@ -73,16 +89,20 @@
                     android:layout_width="120dp"
                     android:layout_height="wrap_content"
                     android:text="Iniciar"
+                    android:backgroundTint="#2979FF"
+                    android:textColor="#FFFFFF"
                     android:layout_marginEnd="16dp"/>
                 <Button
                     android:id="@+id/btnStopwatchReset"
                     android:layout_width="120dp"
                     android:layout_height="wrap_content"
-                    android:text="Zerar"/>
+                    android:text="Zerar"
+                    android:backgroundTint="#E0E0E0"
+                    android:textColor="#000000"/>
             </LinearLayout>
         </LinearLayout>
 
-        <!-- ABA: ALARME (Visual apenas) -->
+        <!-- ABA ALARME -->
         <LinearLayout
             android:id="@+id/tabAlarm"
             android:layout_width="match_parent"
@@ -102,14 +122,36 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"/>
         </LinearLayout>
+        
+        <!-- ABA TIMER -->
+        <LinearLayout
+            android:id="@+id/tabTimer"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:visibility="gone">
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="05:00"
+                android:textColor="#000000"
+                android:textSize="60sp"
+                android:fontFamily="sans-serif-light"/>
+            <Button
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Iniciar Timer"
+                android:backgroundTint="#2979FF"
+                android:textColor="#FFFFFF"
+                android:layout_marginTop="16dp"/>
+        </LinearLayout>
     </FrameLayout>
 
-    <!-- MENU INFERIOR (NAVEGAÇÃO) -->
+    <!-- MENU INFERIOR -->
     <LinearLayout
-        android:id="@+id/bottomNav"
         android:layout_width="match_parent"
         android:layout_height="60dp"
-        android:layout_alignParentBottom="true"
         android:background="#FFFFFF"
         android:elevation="8dp"
         android:orientation="horizontal">
@@ -139,5 +181,13 @@
             android:gravity="center"
             android:text="Cronômetro"
             android:textColor="#888888"/>
+        <TextView
+            android:id="@+id/navTimer"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:text="Timer"
+            android:textColor="#888888"/>
     </LinearLayout>
-</RelativeLayout>
+</LinearLayout>
