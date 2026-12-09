@@ -103,7 +103,8 @@ class SplashActivity : AppCompatActivity() {
             if (downloadId == id) {
                 val file = File(getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), "update_luks.apk")
                 if (file.exists()) {
-                    val uri = FileProvider.getUriForFile(context, "${applicationId}.fileprovider", file)
+                    // CORREÇÃO AQUI: Usando context.packageName em vez de applicationId
+                    val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
                     val installIntent = Intent(Intent.ACTION_VIEW).apply {
                         setDataAndType(uri, "application/vnd.android.package-archive")
                         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
