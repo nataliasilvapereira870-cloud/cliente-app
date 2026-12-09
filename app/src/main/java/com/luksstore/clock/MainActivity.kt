@@ -33,11 +33,18 @@ class MainActivity : AppCompatActivity() {
     private lateinit var keyInput: EditText
     private lateinit var dynamicMenuContainer: LinearLayout
     
-    // Elementos do Menu para mudar a cor
+    // Elementos do Menu
     private lateinit var menuDownload: LinearLayout
     private lateinit var menuSupport: LinearLayout
     private lateinit var menuAbout: LinearLayout
     private lateinit var menuSettings: LinearLayout
+    
+    // Ícones do Menu (para mudar a cor)
+    private lateinit var icDownload: ImageView
+    private lateinit var icSupport: ImageView
+    private lateinit var icAbout: ImageView
+    private lateinit var icSettings: ImageView
+    
     private lateinit var activateBtn: Button
     
     private var appListener: ListenerRegistration? = null
@@ -64,33 +71,37 @@ class MainActivity : AppCompatActivity() {
         keyInput = findViewById(R.id.keyInput)
         dynamicMenuContainer = findViewById(R.id.dynamicMenuContainer)
         
-        // Menu Items
+        // Menu Items e Ícones
         menuDownload = findViewById(R.id.menuDownload)
         menuSupport = findViewById(R.id.menuSupport)
         menuAbout = findViewById(R.id.menuAbout)
         menuSettings = findViewById(R.id.menuSettings)
+        
+        icDownload = menuDownload.getChildAt(0) as ImageView
+        icSupport = menuSupport.getChildAt(0) as ImageView
+        icAbout = menuAbout.getChildAt(0) as ImageView
+        icSettings = menuSettings.getChildAt(0) as ImageView
+        
         activateBtn = findViewById(R.id.activate)
 
         findViewById<ImageView>(R.id.menuBtn).setOnClickListener { drawer.openDrawer(GravityCompat.START) }
         
-        // Aplica a cor do tema salva
+        // Aplica o tema salvo
         loadTheme()
+        
+        // Começa com o menu bloqueado (escondido)
+        setMenuLockedState(true)
 
-        // Cliques do menu
-        menuAbout.setOnClickListener { 
-            drawer.closeDrawers()
-            showAboutDialog() 
-        }
-        menuSettings.setOnClickListener { 
-            drawer.closeDrawers()
-            showThemeDialog() 
-        }
-        menuDownload.setOnClickListener { drawer.closeDrawers(); /* Abrir tela de download (se tiver) */ }
+        menuAbout.setOnClickListener { drawer.closeDrawers(); showAboutDialog() }
+        menuSettings.setOnClickListener { drawer.closeDrawers(); showThemeDialog() }
+        menuDownload.setOnClickListener { drawer.closeDrawers() }
         menuSupport.setOnClickListener { drawer.closeDrawers() }
 
-        if (!Integrity.signatureOk(this)) Toast.makeText(this, "APK não assinado", Toast.LENGTH_SHORT).show()
-
-        FirebaseAuth.getInstance().signInAnonymously().addOnCompleteListener {
+        FirebaseAuth.getInstance().signInAnonymously().addOnCompleteListener { authTask ->
+            if (!authTask.isSuccessful) {
+                Toast.makeText(this, "Erro de conexão com o servidor.", Toast.LENGTH_LONG).show()
+                return@addOnCompleteListener
+            }
             Thread {
                 val m = Shell.detect()
                 runOnUiThread {
@@ -111,6 +122,15 @@ class MainActivity : AppCompatActivity() {
         
         setupDynamicMenu()
     }
+    
+    // ESCONDE OU MOSTRA OS ITENS DO MENU BASEADO NO STATUS DA KEY
+    private fun setMenuLockedState(isLocked: Boolean) {
+        val visibility = if (isLocked) View.GONE else View.VISIBLE
+        menuDownload.visibility = visibility
+        menuSupport.visibility = visibility
+        dynamicMenuContainer.visibility = visibility
+        // Configurações e Sobre sempre ficam visíveis
+    }
 
     private fun prefs() = getSharedPreferences("clock", Context.MODE_PRIVATE)
 
@@ -122,17 +142,18 @@ class MainActivity : AppCompatActivity() {
     private fun applyTheme(colorHex: String) {
         currentThemeColor = colorHex
         val colorInt = Color.parseColor(colorHex)
+        val tintList = ColorStateList.valueOf(colorInt)
         
-        // Muda a cor do relógio, status e botão de ativar
+        // Muda a cor do relógio e botões
         statusText.setTextColor(colorInt)
-        activateBtn.backgroundTintList = ColorStateList.valueOf(colorInt)
-        keyInput.backgroundTintList = ColorStateList.valueOf(colorInt)
+        activateBtn.backgroundTintList = tintList
+        keyInput.backgroundTintList = tintList
         
-        // Muda a cor dos ícones do menu
-        menuDownload.getChildAt(0).backgroundTintList = ColorStateList.valueOf(colorInt)
-        menuSupport.getChildAt(0).backgroundTintList = ColorStateList.valueOf(colorInt)
-        menuAbout.getChildAt(0).backgroundTintList = ColorStateList.valueOf(colorInt)
-        menuSettings.getChildAt(0).backgroundTintList = ColorStateList.valueOf(colorInt)
+        // MUDA A COR DOS ÍCONES (O SEGREDO ESTÁ AQUI: imageTintList)
+        icDownload.imageTintList = tintList
+        icSupport.imageTintList = tintList
+        icAbout.imageTintList = tintList
+        icSettings.imageTintList = tintList
 
         // Recarrega os botões da tela principal para pegar a borda nova
         if (btnContainer.childCount > 0) {
@@ -150,19 +171,18 @@ class MainActivity : AppCompatActivity() {
             val hex = hexColors[which]
             prefs().edit().putString("theme_color", hex).apply()
             applyTheme(hex)
-            Toast.makeText(this, "Tema alterado! Reinicie o app se necessário.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Tema alterado!", Toast.LENGTH_SHORT).show()
         }
         builder.show()
     }
 
     private fun showAboutDialog() {
         val v = LayoutInflater.from(this).inflate(R.layout.dialog_about, null)
-        
         val tvStatus = v.findViewById<TextView>(R.id.tvStatus)
         val tvSystem = v.findViewById<TextView>(R.id.tvSystem)
         val tvKeyTime = v.findViewById<TextView>(R.id.tvKeyTime)
         
-        tvStatus.text = "Status: ONLINE" // Ou pegar do Firebase
+        tvStatus.text = "Status: " + if (kicked) "OFFLINE" else "ONLINE"
         tvSystem.text = "Sistema: Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})"
         
         val timeLeft = if (expiresAt > 0) {
@@ -174,10 +194,7 @@ class MainActivity : AppCompatActivity() {
         
         tvKeyTime.text = "Tempo de Key: $timeLeft"
         
-        AlertDialog.Builder(this)
-            .setView(v)
-            .setPositiveButton("Fechar", null)
-            .show()
+        AlertDialog.Builder(this).setView(v).setPositiveButton("Fechar", null).show()
     }
 
     private fun setupDynamicMenu() {
@@ -187,7 +204,7 @@ class MainActivity : AppCompatActivity() {
             
             snap?.documents?.forEach { doc ->
                 val title = doc.getString("title") ?: "Sem Nome"
-                val icon = doc.getString("icon") ?: "📌" // Pode manter emoji aqui ou trocar por lógica de ícone
+                val icon = doc.getString("icon") ?: "📌"
                 val type = doc.getString("type") ?: "text"
                 val videoUrl = doc.getString("videoUrl") ?: ""
                 val actionUrl = doc.getString("actionUrl") ?: ""
@@ -217,9 +234,6 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    // ... MANTENHA AS DEMAIS FUNÇÕES (activate, validate, startCountdown, watchButtons, etc.) IGUAIS ...
-    // Vou colar as principais aqui:
-    
     private fun activate() {
         val code = keyInput.text.toString().trim().uppercase()
         if (code.isEmpty()) return Toast.makeText(this, "Digite a Key", Toast.LENGTH_SHORT).show()
@@ -227,33 +241,52 @@ class MainActivity : AppCompatActivity() {
         validate(code, true)
     }
 
+    // --- CORREÇÃO DA VALIDAÇÃO DA KEY ---
     private fun validate(code: String, persist: Boolean = false) {
-        db.collection("keys").document(code).get().addOnSuccessListener { doc ->
-            if (!doc.exists()) return@addOnSuccessListener Toast.makeText(this, "Key não encontrada", Toast.LENGTH_SHORT).show()
-            val k = doc.toObject(KeyEntry::class.java) ?: return@addOnSuccessListener
-            val myId = deviceId()
+        db.collection("keys").document(code).get()
+            .addOnSuccessListener { doc ->
+                if (!doc.exists()) {
+                    Toast.makeText(this, "Key não encontrada ou inválida!", Toast.LENGTH_LONG).show()
+                    return@addOnSuccessListener
+                }
+                
+                val k = doc.toObject(KeyEntry::class.java) 
+                if (k == null) {
+                    Toast.makeText(this, "Erro ao ler dados da Key.", Toast.LENGTH_LONG).show()
+                    return@addOnSuccessListener
+                }
+                
+                val myId = deviceId()
 
-            if (k.revoked) return@addOnSuccessListener Toast.makeText(this, "Key revogada", Toast.LENGTH_SHORT).show()
-            
-            var finalExpiresAt = k.expiresAt
-            if (k.activatedAt == 0L) {
-                finalExpiresAt = System.currentTimeMillis() + k.durationMs
-                doc.reference.update("activatedAt", System.currentTimeMillis(), "expiresAt", finalExpiresAt)
-            } else if (k.expiresAt < System.currentTimeMillis()) {
-                return@addOnSuccessListener Toast.makeText(this, "Key expirada!", Toast.LENGTH_SHORT).show()
-            }
+                if (k.revoked) {
+                    Toast.makeText(this, "Esta Key foi revogada pelo vendedor.", Toast.LENGTH_LONG).show()
+                    return@addOnSuccessListener
+                }
+                
+                var finalExpiresAt = k.expiresAt
+                if (k.activatedAt == 0L) {
+                    finalExpiresAt = System.currentTimeMillis() + k.durationMs
+                    doc.reference.update("activatedAt", System.currentTimeMillis(), "expiresAt", finalExpiresAt)
+                } else if (k.expiresAt < System.currentTimeMillis()) {
+                    Toast.makeText(this, "Key expirada! O tempo acabou.", Toast.LENGTH_LONG).show()
+                    return@addOnSuccessListener
+                }
 
-            if (k.deviceIds.contains(myId)) {
-                concluirAtivacao(code, finalExpiresAt, persist)
-            } else {
-                if (k.deviceIds.size < k.maxDevices) {
-                    doc.reference.update("deviceIds", FieldValue.arrayUnion(myId))
-                        .addOnSuccessListener { concluirAtivacao(code, finalExpiresAt, persist) }
+                if (k.deviceIds.contains(myId)) {
+                    concluirAtivacao(code, finalExpiresAt, persist)
                 } else {
-                    Toast.makeText(this, "⛔ Limite de ${k.maxDevices} aparelho(s) atingido.", Toast.LENGTH_SHORT).show()
+                    if (k.deviceIds.size < k.maxDevices) {
+                        doc.reference.update("deviceIds", FieldValue.arrayUnion(myId))
+                            .addOnSuccessListener { concluirAtivacao(code, finalExpiresAt, persist) }
+                            .addOnFailureListener { e -> Toast.makeText(this, "Erro ao registrar aparelho: ${e.message}", Toast.LENGTH_LONG).show() }
+                    } else {
+                        Toast.makeText(this, "⛔ Limite de ${k.maxDevices} aparelho(s) atingido.", Toast.LENGTH_LONG).show()
+                    }
                 }
             }
-        }
+            .addOnFailureListener { e ->
+                Toast.makeText(this, "Erro de conexão: ${e.message}", Toast.LENGTH_LONG).show()
+            }
     }
 
     private fun concluirAtivacao(code: String, exp: Long, persist: Boolean) {
@@ -265,6 +298,9 @@ class MainActivity : AppCompatActivity() {
                 if (persist) prefs().edit().putString("key", code).apply()
                 currentKey = code
                 unlock(exp)
+            }
+            .addOnFailureListener { e ->
+                Toast.makeText(this, "Erro ao criar sessão: ${e.message}", Toast.LENGTH_LONG).show()
             }
     }
 
@@ -279,6 +315,7 @@ class MainActivity : AppCompatActivity() {
         expiresAt = exp
         lockView.visibility = View.GONE
         btnContainer.visibility = View.VISIBLE
+        setMenuLockedState(false) // LIBERA O MENU
         watchButtons(); watchConfig(); watchKeyRevocation(); startCountdown()
     }
 
@@ -334,16 +371,15 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun makeButton(b: AppButton): View {
-        // Cria um botão bonito com borda na cor do tema
         val btn = Button(this)
         btn.text = b.label
         btn.setTextColor(Color.WHITE)
         btn.textSize = 16f
         
         val drawable = android.graphics.drawable.GradientDrawable()
-        drawable.setColor(Color.parseColor("#1A1A1A")) // Fundo cinza escuro
-        drawable.setStroke(4, Color.parseColor(currentThemeColor)) // Borda na cor do tema
-        drawable.cornerRadius = 30f // Bordas arredondadas
+        drawable.setColor(Color.parseColor("#1A1A1A"))
+        drawable.setStroke(4, Color.parseColor(currentThemeColor))
+        drawable.cornerRadius = 30f
         btn.background = drawable
         
         btn.layoutParams = LinearLayout.LayoutParams(
@@ -376,6 +412,7 @@ class MainActivity : AppCompatActivity() {
         btnContainer.removeAllViews()
         btnContainer.visibility = View.GONE
         lockView.visibility = View.VISIBLE
+        setMenuLockedState(true) // BLOQUEIA O MENU NOVAMENTE
         statusText.text = "OFFLINE — $motivo"
         clockText.text = "00:00:00"
         Thread {
