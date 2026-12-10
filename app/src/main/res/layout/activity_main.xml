@@ -8,41 +8,56 @@
     android:fitsSystemWindows="true"
     android:background="#050505">
 
-    <LinearLayout
+    <!-- TELA PRINCIPAL COM O CONFETTI -->
+    <FrameLayout
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:orientation="vertical"
-        android:background="@drawable/bg_gradient_theme"
-        android:padding="16dp">
+        android:layout_height="match_parent">
 
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:gravity="center_vertical">
-            <ImageView android:id="@+id/menuBtn" android:layout_width="32dp" android:layout_height="32dp" android:padding="4dp" android:src="@android:drawable/ic_menu_sort_by_size" app:tint="#A020F0"/>
-            <ImageView android:id="@+id/logoTop" android:layout_width="120dp" android:layout_height="40dp" android:layout_weight="1" android:src="@drawable/logo_luks" android:scaleType="fitCenter"/>
-            <TextView android:id="@+id/rootBanner" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="ROOT" android:textColor="#00E676" android:textSize="12sp"/>
+            android:layout_height="match_parent"
+            android:orientation="vertical"
+            android:background="@drawable/bg_gradient_theme"
+            android:padding="16dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical">
+                <ImageView android:id="@+id/menuBtn" android:layout_width="32dp" android:layout_height="32dp" android:padding="4dp" android:src="@android:drawable/ic_menu_sort_by_size" app:tint="#A020F0"/>
+                <ImageView android:id="@+id/logoTop" android:layout_width="120dp" android:layout_height="40dp" android:layout_weight="1" android:src="@drawable/logo_luks" android:scaleType="fitCenter"/>
+                <TextView android:id="@+id/rootBanner" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="ROOT" android:textColor="#00E676" android:textSize="12sp"/>
+            </LinearLayout>
+
+            <LinearLayout android:id="@+id/layoutNotification" android:layout_width="match_parent" android:layout_height="wrap_content" android:background="#FF1744" android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginTop="8dp" android:visibility="gone">
+                <TextView android:id="@+id/tvNotificationBanner" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:textColor="#FFFFFF" android:padding="8dp" android:gravity="center" android:textStyle="bold" />
+                <ImageButton android:id="@+id/btnCloseNotification" android:layout_width="48dp" android:layout_height="48dp" android:background="?attr/selectableItemBackgroundBorderless" android:src="@drawable/ic_close" app:tint="#FFFFFF" />
+            </LinearLayout>
+
+            <TextView android:id="@+id/clockText" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="00:00:00" android:textSize="56sp" android:textColor="#FFFFFF" android:fontFamily="sans-serif-thin" android:gravity="center" android:layout_marginTop="40dp"/>
+            <TextView android:id="@+id/statusText" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="OFFLINE" android:textColor="#A020F0" android:gravity="center" android:layout_marginBottom="40dp"/>
+
+            <LinearLayout android:id="@+id/lockView" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="24dp">
+                <EditText android:id="@+id/keyInput" android:layout_width="match_parent" android:layout_height="50dp" android:hint="Cole sua Key" android:textColor="#FFFFFF" android:backgroundTint="#A020F0"/>
+                <Button android:id="@+id/activate" android:layout_width="match_parent" android:layout_height="50dp" android:text="ATIVAR" android:backgroundTint="#A020F0" android:textColor="#FFFFFF" android:layout_marginTop="16dp"/>
+            </LinearLayout>
+
+            <ScrollView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+                <LinearLayout android:id="@+id/btnContainer" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone"/>
+            </ScrollView>
         </LinearLayout>
 
-        <LinearLayout android:id="@+id/layoutNotification" android:layout_width="match_parent" android:layout_height="wrap_content" android:background="#FF1744" android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginTop="8dp" android:visibility="gone">
-            <TextView android:id="@+id/tvNotificationBanner" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:textColor="#FFFFFF" android:padding="8dp" android:gravity="center" android:textStyle="bold" />
-            <ImageButton android:id="@+id/btnCloseNotification" android:layout_width="48dp" android:layout_height="48dp" android:background="?attr/selectableItemBackgroundBorderless" android:src="@drawable/ic_close" app:tint="#FFFFFF" />
-        </LinearLayout>
+        <!-- CONFETTI DENTRO DO FRAME, NÃO ATRAPALHA O MENU -->
+        <nl.dionsegijn.konfetti.xml.KonfettiView
+            android:id="@+id/konfettiView"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clickable="false"
+            android:focusable="false" />
+    </FrameLayout>
 
-        <TextView android:id="@+id/clockText" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="00:00:00" android:textSize="56sp" android:textColor="#FFFFFF" android:fontFamily="sans-serif-thin" android:gravity="center" android:layout_marginTop="40dp"/>
-        <TextView android:id="@+id/statusText" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="OFFLINE" android:textColor="#A020F0" android:gravity="center" android:layout_marginBottom="40dp"/>
-
-        <LinearLayout android:id="@+id/lockView" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="24dp">
-            <EditText android:id="@+id/keyInput" android:layout_width="match_parent" android:layout_height="50dp" android:hint="Cole sua Key" android:textColor="#FFFFFF" android:backgroundTint="#A020F0"/>
-            <Button android:id="@+id/activate" android:layout_width="match_parent" android:layout_height="50dp" android:text="ATIVAR" android:backgroundTint="#A020F0" android:textColor="#FFFFFF" android:layout_marginTop="16dp"/>
-        </LinearLayout>
-
-        <ScrollView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
-            <LinearLayout android:id="@+id/btnContainer" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone"/>
-        </ScrollView>
-    </LinearLayout>
-
+    <!-- MENU LATERAL (Fica fora do Frame, como o DrawerLayout exige) -->
     <LinearLayout android:layout_width="280dp" android:layout_height="match_parent" android:layout_gravity="start" android:background="#0A0A0A" android:orientation="vertical" android:padding="16dp">
         <ImageView android:layout_width="100dp" android:layout_height="100dp" android:src="@drawable/logo_luks" android:layout_gravity="center" android:layout_marginTop="32dp" android:layout_marginBottom="16dp"/>
         <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="LUKS STORE 👑" android:textColor="#FFFFFF" android:textSize="20sp" android:textStyle="bold" android:gravity="center" android:layout_marginBottom="32dp"/>
@@ -56,7 +71,6 @@
             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Suporte" android:textColor="#FFFFFF" android:textSize="16sp" android:layout_marginStart="16dp"/>
         </LinearLayout>
         
-        <!-- MENU DE CONVITES -->
         <LinearLayout android:id="@+id/menuInvite" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:padding="16dp" android:gravity="center_vertical">
             <ImageView android:id="@+id/icInvite" android:layout_width="24dp" android:layout_height="24dp" android:src="@drawable/ic_invite" app:tint="#A020F0"/>
             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Código de Convite" android:textColor="#FFFFFF" android:textSize="16sp" android:layout_marginStart="16dp"/>
@@ -75,10 +89,4 @@
         <Space android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"/>
         <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Created by LUKS STORE 👑 &amp; Seven" android:textColor="#666666" android:textSize="12sp" android:gravity="center" android:layout_marginBottom="16dp"/>
     </LinearLayout>
-
-    <!-- CONFETTI VIEW (Fica por cima de tudo para o efeito funcionar) -->
-    <nl.dionsegijn.konfetti.xml.KonfettiView
-        android:id="@+id/konfettiView"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent" />
 </androidx.drawerlayout.widget.DrawerLayout>
