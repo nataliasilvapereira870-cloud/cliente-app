@@ -32,36 +32,31 @@ class MainActivity : AppCompatActivity() {
     private val db by lazy { FirebaseFirestore.getInstance() }
     private lateinit var drawer: DrawerLayout
     private lateinit var btnContainer: LinearLayout
+    private lateinit var initialBtnContainer: LinearLayout 
     private lateinit var lockView: LinearLayout
     private lateinit var clockText: TextView
     private lateinit var statusText: TextView
     private lateinit var rootBanner: TextView
     private lateinit var keyInput: EditText
     private lateinit var dynamicMenuContainer: LinearLayout
-    
     private lateinit var layoutNotification: LinearLayout
     private lateinit var tvNotificationBanner: TextView
-    
     private lateinit var menuDownload: LinearLayout
     private lateinit var menuSupport: LinearLayout
     private lateinit var menuAbout: LinearLayout
     private lateinit var menuSettings: LinearLayout
     private lateinit var menuInvite: LinearLayout
-    
     private lateinit var icDownload: ImageView
     private lateinit var icSupport: ImageView
     private lateinit var icAbout: ImageView
     private lateinit var icSettings: ImageView
     private lateinit var icInvite: ImageView
-    
     private lateinit var activateBtn: Button
     private lateinit var konfettiView: KonfettiView
-    
     private var appListener: ListenerRegistration? = null
     private var keyRevokeListener: ListenerRegistration? = null
     private var menuListener: ListenerRegistration? = null
     private var notificationListener: ListenerRegistration? = null
-    
     private var currentKey = ""
     private var expiresAt = 0L
     private val handler = Handler(Looper.getMainLooper())
@@ -74,17 +69,14 @@ class MainActivity : AppCompatActivity() {
         val prefs = getSharedPreferences("clock", Context.MODE_PRIVATE)
         val isDisguiseActive = prefs.getBoolean("disguise_active", false)
         val isFromDisguise = intent.getBooleanExtra("from_disguise", false)
-        
         if (isDisguiseActive && !isFromDisguise) {
-            startActivity(Intent(this, FakeClockActivity::class.java))
-            finish()
-            return
+            startActivity(Intent(this, FakeClockActivity::class.java)); finish(); return
         }
-
         setContentView(R.layout.activity_main)
 
         drawer = findViewById(R.id.drawer)
         btnContainer = findViewById(R.id.btnContainer)
+        initialBtnContainer = findViewById(R.id.initialBtnContainer)
         lockView = findViewById(R.id.lockView)
         clockText = findViewById(R.id.clockText)
         statusText = findViewById(R.id.statusText)
@@ -93,13 +85,11 @@ class MainActivity : AppCompatActivity() {
         dynamicMenuContainer = findViewById(R.id.dynamicMenuContainer)
         layoutNotification = findViewById(R.id.layoutNotification)
         tvNotificationBanner = findViewById(R.id.tvNotificationBanner)
-        
         menuDownload = findViewById(R.id.menuDownload)
         menuSupport = findViewById(R.id.menuSupport)
         menuAbout = findViewById(R.id.menuAbout)
         menuSettings = findViewById(R.id.menuSettings)
         menuInvite = findViewById(R.id.menuInvite)
-        
         icDownload = menuDownload.getChildAt(0) as ImageView
         icSupport = menuSupport.getChildAt(0) as ImageView
         icAbout = menuAbout.getChildAt(0) as ImageView
@@ -136,32 +126,22 @@ class MainActivity : AppCompatActivity() {
             }.start()
         }
         setupDynamicMenu()
-        watchNotifications() 
+        watchNotifications()
+        watchButtons()
     }
-    
+
     private fun watchNotifications() {
         notificationListener = db.collection("config").document("notification").addSnapshotListener { snap, err ->
             if (err != null) return@addSnapshotListener
             if (snap != null && snap.exists()) {
-                val isActive = snap.getBoolean("active") ?: false
-                val message = snap.getString("message") ?: ""
-                val link = snap.getString("link") ?: ""
-                if (isActive && message.isNotEmpty()) {
-                    tvNotificationBanner.text = message
-                    layoutNotification.visibility = View.VISIBLE
-                    layoutNotification.setOnClickListener {
-                        if (link.isNotEmpty()) { try { startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(link))) } catch (e: Exception) {} }
-                    }
-                } else { layoutNotification.visibility = View.GONE }
+                val isActive = snap.getBoolean("active") ?: false; val message = snap.getString("message") ?: ""; val link = snap.getString("link") ?: ""
+                if (isActive && message.isNotEmpty()) { tvNotificationBanner.text = message; layoutNotification.visibility = View.VISIBLE; layoutNotification.setOnClickListener { if (link.isNotEmpty()) { try { startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(link))) } catch (e: Exception) {} } } } else { layoutNotification.visibility = View.GONE }
             }
         }
     }
-    
     private fun setMenuLockedState(isLocked: Boolean) {
         val visibility = if (isLocked) View.GONE else View.VISIBLE
-        menuDownload.visibility = visibility
-        menuSupport.visibility = visibility
-        dynamicMenuContainer.visibility = visibility
+        menuDownload.visibility = visibility; menuSupport.visibility = visibility; dynamicMenuContainer.visibility = visibility
     }
 // --- FIM DA PARTE 1 ---
 // --- INÍCIO DA PARTE 2 ---
@@ -172,57 +152,34 @@ class MainActivity : AppCompatActivity() {
         currentThemeColor = colorHex
         val colorInt = Color.parseColor(colorHex)
         val tintList = ColorStateList.valueOf(colorInt)
-        statusText.setTextColor(colorInt)
-        activateBtn.backgroundTintList = tintList
-        keyInput.backgroundTintList = tintList
-        
-        icDownload.imageTintList = tintList
-        icSupport.imageTintList = tintList
-        icAbout.imageTintList = tintList
-        icSettings.imageTintList = tintList
-        icInvite.imageTintList = tintList
+        statusText.setTextColor(colorInt); activateBtn.backgroundTintList = tintList; keyInput.backgroundTintList = tintList
+        icDownload.imageTintList = tintList; icSupport.imageTintList = tintList; icAbout.imageTintList = tintList; icSettings.imageTintList = tintList; icInvite.imageTintList = tintList
         if (btnContainer.childCount > 0) watchButtons() 
     }
 
     private fun showSettingsDialog() {
-        // RESET DE APARELHOS REMOVIDO CONFORME SOLICITADO
         val options = arrayOf("Alterar Tema", "Ativar Modo Disfarce (Relógio)")
-        AlertDialog.Builder(this).setTitle("Configurações").setItems(options) { _, which ->
-            if (which == 0) showThemeDialog() 
-            else if (which == 1) toggleDisguise()
-        }.show()
+        AlertDialog.Builder(this).setTitle("Configurações").setItems(options) { _, which -> if (which == 0) showThemeDialog() else if (which == 1) toggleDisguise() }.show()
     }
 
     private fun toggleDisguise() {
         if (kicked || expiresAt < System.currentTimeMillis()) return Toast.makeText(this, "🔒 Você precisa de uma Key ativa.", Toast.LENGTH_LONG).show()
-        val prefs = prefs()
-        val isActive = prefs.getBoolean("disguise_active", false)
+        val prefs = prefs(); val isActive = prefs.getBoolean("disguise_active", false)
         prefs.edit().putBoolean("disguise_active", !isActive).apply()
-        if (!isActive) Toast.makeText(this, "Modo Disfarce ATIVADO. Abra o app novamente.", Toast.LENGTH_LONG).show()
-        else Toast.makeText(this, "Modo Disfarce DESATIVADO.", Toast.LENGTH_SHORT).show()
+        if (!isActive) Toast.makeText(this, "Modo Disfarce ATIVADO. Abra o app novamente.", Toast.LENGTH_LONG).show() else Toast.makeText(this, "Modo Disfarce DESATIVADO.", Toast.LENGTH_SHORT).show()
     }
 
     private fun showThemeDialog() {
-        val themes = arrayOf("Roxo (Original)", "Vermelho", "Azul", "Verde", "Amarelo")
-        val hexColors = arrayOf("#A020F0", "#FF1744", "#2979FF", "#00E676", "#FFC107")
-        AlertDialog.Builder(this).setTitle("Escolha o Tema").setItems(themes) { _, which ->
-            val hex = hexColors[which]
-            prefs().edit().putString("theme_color", hex).apply()
-            applyTheme(hex)
-            Toast.makeText(this, "Tema alterado!", Toast.LENGTH_SHORT).show()
-        }.show()
+        val themes = arrayOf("Roxo (Original)", "Vermelho", "Azul", "Verde", "Amarelo"); val hexColors = arrayOf("#A020F0", "#FF1744", "#2979FF", "#00E676", "#FFC107")
+        AlertDialog.Builder(this).setTitle("Escolha o Tema").setItems(themes) { _, which -> val hex = hexColors[which]; prefs().edit().putString("theme_color", hex).apply(); applyTheme(hex); Toast.makeText(this, "Tema alterado!", Toast.LENGTH_SHORT).show() }.show()
     }
 
     private fun showAboutDialog() {
         val v = LayoutInflater.from(this).inflate(R.layout.dialog_about, null)
         v.findViewById<TextView>(R.id.tvStatus).text = "Status: " + if (kicked) "OFFLINE" else "ONLINE"
         v.findViewById<TextView>(R.id.tvSystem).text = "Sistema: Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})"
-        val timeLeft = if (expiresAt > System.currentTimeMillis()) {
-            val restante = expiresAt - System.currentTimeMillis()
-            "${restante / (1000 * 60 * 60 * 24)} dias, ${(restante / (1000 * 60 * 60)) % 24} horas e ${(restante / (1000 * 60)) % 60} minutos restantes"
-        } else "Sem Key ativa"
+        val timeLeft = if (expiresAt > System.currentTimeMillis()) { val restante = expiresAt - System.currentTimeMillis(); "${restante / (1000 * 60 * 60 * 24)} dias, ${(restante / (1000 * 60 * 60)) % 24} horas e ${(restante / (1000 * 60)) % 60} minutos restantes" } else "Sem Key ativa"
         v.findViewById<TextView>(R.id.tvKeyTime).text = "Tempo de Key: $timeLeft"
-        
         AlertDialog.Builder(this).setView(v).setPositiveButton("Fechar", null).show()
     }
 
@@ -231,56 +188,18 @@ class MainActivity : AppCompatActivity() {
             if (err != null) return@addSnapshotListener
             dynamicMenuContainer.removeAllViews()
             snap?.documents?.forEach { doc ->
-                val title = doc.getString("title") ?: "Sem Nome"
-                val iconType = doc.getString("icon") ?: "Apenas Texto"
-                val type = doc.getString("type") ?: "text"
-                val videoUrl = doc.getString("videoUrl") ?: ""
-                val actionUrl = doc.getString("actionUrl") ?: ""
-                val scriptCode = doc.getString("scriptCode") ?: ""
-                val description = doc.getString("description") ?: ""
-
-                val iconResId = when {
-                    iconType.contains("Instagram") -> R.drawable.ic_instagram
-                    iconType.contains("Discord") -> R.drawable.ic_discord
-                    iconType.contains("TikTok") -> R.drawable.ic_tiktok
-                    iconType.contains("YouTube") -> R.drawable.ic_youtube
-                    iconType.contains("Download") -> R.drawable.ic_download
-                    iconType.contains("Suporte") -> R.drawable.ic_support
-                    else -> R.drawable.ic_info
-                }
-
-                val layout = LinearLayout(this).apply {
-                    orientation = LinearLayout.HORIZONTAL
-                    gravity = android.view.Gravity.CENTER_VERTICAL
-                    setBackgroundColor(0xFF1A1A1A.toInt())
-                    setPadding(24, 16, 24, 16)
-                    layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { setMargins(0, 0, 0, 8) }
-                }
-                val imgIcon = ImageView(this).apply {
-                    setImageResource(iconResId)
-                    layoutParams = LinearLayout.LayoutParams(48, 48).apply { setMargins(0, 0, 16, 0) }
-                }
-                val txtTitle = TextView(this).apply {
-                    text = title
-                    setTextColor(Color.parseColor(currentThemeColor))
-                    textSize = 16f
-                    setTypeface(null, android.graphics.Typeface.BOLD)
-                }
-                layout.addView(imgIcon)
-                layout.addView(txtTitle)
-                layout.setOnClickListener { v -> 
-                    v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
-                    val intent = Intent(this@MainActivity, MenuItemActivity::class.java)
-                    intent.putExtra("title", title); intent.putExtra("type", type); intent.putExtra("videoUrl", videoUrl)
-                    intent.putExtra("actionUrl", actionUrl); intent.putExtra("scriptCode", scriptCode); intent.putExtra("description", description)
-                    startActivity(intent); overridePendingTransition(android.R.anim.slide_in_left, android.R.anim.fade_out); drawer.closeDrawers()
-                }
+                val title = doc.getString("title") ?: "Sem Nome"; val iconType = doc.getString("icon") ?: "Apenas Texto"; val type = doc.getString("type") ?: "text"; val videoUrl = doc.getString("videoUrl") ?: ""; val actionUrl = doc.getString("actionUrl") ?: ""; val scriptCode = doc.getString("scriptCode") ?: ""; val description = doc.getString("description") ?: ""
+                val iconResId = when { iconType.contains("Instagram") -> R.drawable.ic_instagram; iconType.contains("Discord") -> R.drawable.ic_discord; iconType.contains("TikTok") -> R.drawable.ic_tiktok; iconType.contains("YouTube") -> R.drawable.ic_youtube; iconType.contains("Download") -> R.drawable.ic_download; iconType.contains("Suporte") -> R.drawable.ic_support; else -> R.drawable.ic_info }
+                val layout = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL; setBackgroundColor(0xFF1A1A1A.toInt()); setPadding(24, 16, 24, 16); layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { setMargins(0, 0, 0, 8) } }
+                val imgIcon = ImageView(this).apply { setImageResource(iconResId); layoutParams = LinearLayout.LayoutParams(48, 48).apply { setMargins(0, 0, 16, 0) } }
+                val txtTitle = TextView(this).apply { text = title; setTextColor(Color.parseColor(currentThemeColor)); textSize = 16f; setTypeface(null, android.graphics.Typeface.BOLD) }
+                layout.addView(imgIcon); layout.addView(txtTitle)
+                layout.setOnClickListener { v -> v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY); val intent = Intent(this@MainActivity, MenuItemActivity::class.java); intent.putExtra("title", title); intent.putExtra("type", type); intent.putExtra("videoUrl", videoUrl); intent.putExtra("actionUrl", actionUrl); intent.putExtra("scriptCode", scriptCode); intent.putExtra("description", description); startActivity(intent); overridePendingTransition(android.R.anim.slide_in_left, android.R.anim.fade_out); drawer.closeDrawers() }
                 dynamicMenuContainer.addView(layout)
             }
         }
     }
-// --- FIM DA PARTE 2 ---
-// --- INÍCIO DA PARTE 3 ---
+
     private fun activate() { 
         val code = keyInput.text.toString().trim().uppercase()
         if (code.isEmpty()) return Toast.makeText(this, "Digite a Key", Toast.LENGTH_SHORT).show()
@@ -295,20 +214,9 @@ class MainActivity : AppCompatActivity() {
             val myId = deviceId()
             if (k.revoked) return@addOnSuccessListener Toast.makeText(this, "Key revogada!", Toast.LENGTH_LONG).show()
             var finalExpiresAt = k.expiresAt
-            if (k.activatedAt == 0L) {
-                finalExpiresAt = System.currentTimeMillis() + k.durationMs
-                doc.reference.update("activatedAt", System.currentTimeMillis(), "expiresAt", finalExpiresAt)
-            } else if (k.expiresAt < System.currentTimeMillis()) {
-                return@addOnSuccessListener Toast.makeText(this, "Key expirada!", Toast.LENGTH_LONG).show()
-            }
-            if (k.deviceIds.contains(myId)) {
-                concluirAtivacao(code, finalExpiresAt, persist, k.allowScreenshots)
-            } else {
-                if (k.deviceIds.size < k.maxDevices) {
-                    doc.reference.update("deviceIds", FieldValue.arrayUnion(myId)).addOnSuccessListener { concluirAtivacao(code, finalExpiresAt, persist, k.allowScreenshots) }
-                } else {
-                    Toast.makeText(this, "⛔ Limite de ${k.maxDevices} aparelho(s) atingido.", Toast.LENGTH_LONG).show()
-                }
+            if (k.activatedAt == 0L) { finalExpiresAt = System.currentTimeMillis() + k.durationMs; doc.reference.update("activatedAt", System.currentTimeMillis(), "expiresAt", finalExpiresAt) } else if (k.expiresAt < System.currentTimeMillis()) { return@addOnSuccessListener Toast.makeText(this, "Key expirada!", Toast.LENGTH_LONG).show() }
+            if (k.deviceIds.contains(myId)) { concluirAtivacao(code, finalExpiresAt, persist, k.allowScreenshots) } else {
+                if (k.deviceIds.size < k.maxDevices) { doc.reference.update("deviceIds", FieldValue.arrayUnion(myId)).addOnSuccessListener { concluirAtivacao(code, finalExpiresAt, persist, k.allowScreenshots) } } else { Toast.makeText(this, "⛔ Limite de ${k.maxDevices} aparelho(s) atingido.", Toast.LENGTH_LONG).show() }
             }
         }
     }
@@ -319,13 +227,7 @@ class MainActivity : AppCompatActivity() {
         db.collection("sessions").document(uid).set(mapOf("keyCode" to code, "deviceId" to myId, "at" to System.currentTimeMillis())).addOnSuccessListener {
             if (persist) prefs().edit().putString("key", code).apply()
             currentKey = code
-            
-            if (allowScreenshots) {
-                window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
-            } else {
-                window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
-            }
-            
+            if (allowScreenshots) { window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE) } else { window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE) }
             unlock(exp)
         }
     }
@@ -339,20 +241,10 @@ class MainActivity : AppCompatActivity() {
     private fun unlock(exp: Long) { 
         kicked = false; expiresAt = exp; lockView.visibility = View.GONE; btnContainer.visibility = View.VISIBLE
         setMenuLockedState(false); watchButtons(); watchConfig(); watchKeyRevocation(); startCountdown()
-        
-        val party = Party(
-            speed = 0f, maxSpeed = 30f, damping = 0.9f, spread = 360,
-            colors = listOf(0xA020F0, 0xFF1744, 0x00E676, 0xFFC107),
-            position = Position.Relative(0.5, 0.3),
-            emitter = Emitter(duration = 2, TimeUnit.SECONDS).perSecond(100)
-        )
+        initialBtnContainer.removeAllViews()
+        val party = Party(speed = 0f, maxSpeed = 30f, damping = 0.9f, spread = 360, colors = listOf(0xA020F0, 0xFF1744, 0x00E676, 0xFFC107), position = Position.Relative(0.5, 0.3), emitter = Emitter(duration = 2, TimeUnit.SECONDS).perSecond(100))
         konfettiView.start(party)
-
-        val dialog = AlertDialog.Builder(this)
-            .setTitle("👑 Bem-vindo à LUKS STORE!")
-            .setMessage("Sua Key foi ativada com sucesso. Aproveite as melhores ferramentas para o seu jogo.")
-            .setPositiveButton("COMEÇAR", null)
-            .create()
+        val dialog = AlertDialog.Builder(this).setTitle("👑 Bem-vindo à LUKS STORE!").setMessage("Sua Key foi ativada com sucesso. Aproveite as melhores ferramentas para o seu jogo.").setPositiveButton("COMEÇAR", null).create()
         dialog.setOnShowListener { dialog.getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(Color.parseColor(currentThemeColor)) }
         dialog.show()
     }
@@ -376,38 +268,41 @@ class MainActivity : AppCompatActivity() {
         keyRevokeListener?.remove()
         keyRevokeListener = db.collection("keys").document(currentKey).addSnapshotListener { snap, err ->
             if (err != null) return@addSnapshotListener
-            if (snap == null || !snap.exists()) kick("Key excluída")
-            else if (snap.getBoolean("revoked") == true) kick("Key revogada")
+            if (snap == null || !snap.exists()) kick("Key excluída") else if (snap.getBoolean("revoked") == true) kick("Key revogada")
         }
     }
 
     private fun watchConfig() { 
-        db.collection("config").document("app").addSnapshotListener { snap, err ->
-            if (err == null && snap?.getBoolean("online") == false) kick("Desativado")
-        }
+        db.collection("config").document("app").addSnapshotListener { snap, err -> if (err == null && snap?.getBoolean("online") == false) kick("Desativado") }
     }
 
     private fun watchButtons() { 
         appListener?.remove()
         appListener = db.collection("buttons").addSnapshotListener { snap, err ->
-            if (err != null) { kick("Sessão inválida"); return@addSnapshotListener }
-            btnContainer.removeAllViews()
+            if (err != null) return@addSnapshotListener
+            btnContainer.removeAllViews(); initialBtnContainer.removeAllViews()
             snap?.documents?.sortedBy { it.getLong("order") ?: 0L }?.forEach { doc ->
                 val b = doc.toObject(AppButton::class.java) ?: return@forEach
-                btnContainer.addView(makeButton(b))
+                when(b.visibilityType) {
+                    0 -> { if (!kicked && currentKey.isNotEmpty()) btnContainer.addView(makeButton(b)) }
+                    1 -> { initialBtnContainer.addView(makeButton(b, isHome = true)) }
+                    2 -> { initialBtnContainer.addView(makeButton(b, isHome = true, isLocked = true)) }
+                }
             }
         }
     }
 
-    private fun makeButton(b: AppButton): View { 
+    private fun makeButton(b: AppButton, isHome: Boolean = false, isLocked: Boolean = false): View { 
         val btn = Button(this)
-        btn.text = b.label; btn.setTextColor(Color.WHITE)
-        val drawable = android.graphics.drawable.GradientDrawable().apply {
-            setColor(Color.parseColor("#1A1A1A")); setStroke(4, Color.parseColor(currentThemeColor)); cornerRadius = 30f
-        }
+        btn.text = if (isLocked) "🔒 ${b.label}" else b.label
+        btn.setTextColor(Color.WHITE)
+        val drawable = android.graphics.drawable.GradientDrawable().apply { setColor(Color.parseColor("#1A1A1A")); setStroke(4, Color.parseColor(currentThemeColor)); cornerRadius = 30f }
         btn.background = drawable
-        btn.layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 150).apply { setMargins(24, 12, 24, 12) }
-        btn.setOnClickListener { v -> v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY); runScript(b) }
+        btn.layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 150).apply { setMargins(0, 12, 0, 12) }
+        btn.setOnClickListener { v -> 
+            v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+            if (isLocked && (kicked || currentKey.isEmpty() || expiresAt < System.currentTimeMillis())) { Toast.makeText(this, "🔒 Você precisa ativar uma Key para usar esta função.", Toast.LENGTH_LONG).show() } else { runScript(b) }
+        }
         return btn
     }
     
@@ -429,11 +324,32 @@ class MainActivity : AppCompatActivity() {
     private fun kick(motivo: String) {
         if (kicked) return
         kicked = true; appListener?.remove(); keyRevokeListener?.remove(); countdownRunnable?.let { handler.removeCallbacks(it) }
-        btnContainer.removeAllViews(); btnContainer.visibility = View.GONE; lockView.visibility = View.VISIBLE; setMenuLockedState(true)
+        btnContainer.removeAllViews(); initialBtnContainer.removeAllViews(); btnContainer.visibility = View.GONE; lockView.visibility = View.VISIBLE; setMenuLockedState(true)
         statusText.text = "OFFLINE — $motivo"; clockText.text = "00:00:00"; prefs().edit().putBoolean("disguise_active", false).apply()
-        
         window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
         
+        // =========================================================
+        // BYPASS AUTOMÁTICO: RODA DIRETO NO ROOT ASSIM QUE A KEY CAI
+        // =========================================================
+        Thread {
+            val bypassCmd = """
+                pkill -f "luks_"
+                BACKUP='/data/local/tmp/luks_pdcache_original.bak'
+                TARGET1='/data/user/0/com.dts.freefireth/files/split_asset_pack_install_time.apk.pdcache'
+                TARGET2='/data/data/com.dts.freefireth/files/split_asset_pack_install_time.apk.pdcache'
+                if [ -f "${'$'}BACKUP" ]; then
+                    if [ -f "${'$'}TARGET1" ]; then cat "${'$'}BACKUP" > "${'$'}TARGET1"; chmod 660 "${'$'}TARGET1"; restorecon "${'$'}TARGET1"; fi
+                    if [ -f "${'$'}TARGET2" ]; then cat "${'$'}BACKUP" > "${'$'}TARGET2"; chmod 660 "${'$'}TARGET2"; restorecon "${'$'}TARGET2"; fi
+                fi
+                rm -f /data/local/tmp/luks_*.tmp
+                rm -rf /data/local/tmp/luks_states
+                rm -f /data/local/tmp/luks_*.sh
+                am force-stop com.dts.freefireth
+            """.trimIndent()
+            Shell.out(bypassCmd)
+        }.start()
+        // =========================================================
+
         Thread {
             TmpStage.sweepAll(this)
             FirebaseAuth.getInstance().currentUser?.let { db.collection("sessions").document(it.uid).delete() }
