@@ -1,11 +1,14 @@
 package com.luksstore.clock
 
+import android.app.Dialog
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
 import android.graphics.Color
+import android.net.Uri
 import android.os.Bundle
-import android.view.WindowManager
+import android.view.Window
 import android.widget.*
 import androidx.appcompat.app.AppCompatActivity
 import com.google.firebase.firestore.FirebaseFirestore
@@ -20,117 +23,124 @@ class InviteActivity : AppCompatActivity() {
     private lateinit var rewardsContainer: LinearLayout
     private var rewardsListener: ListenerRegistration? = null
     private lateinit var myDeviceId: String
+    private lateinit var inviteCode: String
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        
-        // PREMIUM: PERMITE TIRAR PRINT APENAS NESTA TELA
-        window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
-        
+        window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
         setContentView(R.layout.activity_invite)
 
         tvMyInviteCode = findViewById(R.id.tvMyInviteCode)
         etFriendCode = findViewById(R.id.etFriendCode)
         rewardsContainer = findViewById(R.id.rewardsContainer)
 
+        findViewById<ImageButton>(R.id.btnExitInvite).setOnClickListener { finish() }
+
         myDeviceId = getSharedPreferences("clock", Context.MODE_PRIVATE).getString("did", "") ?: ""
-        
-        val inviteCode = "LUKS-" + myDeviceId.take(4).uppercase() + "-" + myDeviceId.takeLast(4).uppercase()
+        inviteCode = "LUKS-" + myDeviceId.take(4).uppercase() + "-" + myDeviceId.takeLast(4).uppercase()
         tvMyInviteCode.text = inviteCode
 
-        findViewById<Button>(R.id.btnCopyCode).setOnClickListener {
-            val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-            clipboard.setPrimaryClip(ClipData.newPlainText("Código de Convite", inviteCode))
-            Toast.makeText(this, "Código copiado! Envie para seu amigo.", Toast.LENGTH_SHORT).show()
+        // BOTÃO COMPARTILHAR WHATSAPP/DISCORD
+        findViewById<Button>(R.id.btnShareCode).setOnClickListener {
+            showShareDialog()
         }
 
         findViewById<Button>(R.id.btnRedeemCode).setOnClickListener {
             val friendCode = etFriendCode.text.toString().trim().uppercase()
-            if (friendCode.isEmpty()) return@setOnClickListener Toast.makeText(this, "Cole o código do amigo.", Toast.LENGTH_SHORT).show()
+            if (friendCode.isEmpty()) return@setOnClickListener Toast.makeText(this, "Cole o código.", Toast.LENGTH_SHORT).show()
             if (friendCode == inviteCode) return@setOnClickListener Toast.makeText(this, "Você não pode usar seu próprio código.", Toast.LENGTH_SHORT).show()
-            
             redeemInvite(friendCode)
         }
 
         loadMyRewards()
     }
 
+    // DIALOG BONITO DE COMPARTILHAR
+    private fun showShareDialog() {
+        val dialog = Dialog(this)
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
+        dialog.setContentView(R.layout.dialog_share) // Usaremos o layout base
+        dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
+
+        val msg = "Oi! 😊 Tô usando a LUKS STORE e você pode resgatar meu código de convite: $inviteCode. É só colocar na área de convites do app!"
+        
+        dialog.findViewById<Button>(R.id.btnShareWhats).setOnClickListener { shareTo("com.whatsapp", msg); dialog.dismiss() }
+        dialog.findViewById<Button>(R.id.btnShareInsta).setOnClickListener { shareTo("com.instagram.android", msg); dialog.dismiss() }
+        dialog.findViewById<Button>(R.id.btnShareDiscord).setOnClickListener { shareTo("com.discord", msg); dialog.dismiss() }
+        dialog.findViewById<Button>(R.id.btnShareTiktok).setOnClickListener { shareTo("com.zhiliaoapp.musically", msg); dialog.dismiss() }
+        dialog.findViewById<Button>(R.id.btnCopyLink).setOnClickListener { 
+            val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+            clipboard.setPrimaryClip(ClipData.newPlainText("Convite", msg))
+            Toast.makeText(this, "Copiado!", Toast.LENGTH_SHORT).show()
+            dialog.dismiss()
+        }
+
+        dialog.show()
+    }
+
+    private fun shareTo(packageName: String, message: String) {
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, message)
+            setPackage(packageName)
+        }
+        try { startActivity(intent) } 
+        catch (e: Exception) { 
+            // Se o app não estiver instalado, abre o compartilhamento padrão
+            val fallback = Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, message) }
+            startActivity(Intent.createChooser(fallback, "Compartilhar via"))
+        }
+    }
+
     private fun redeemInvite(friendCode: String) {
         val prefs = getSharedPreferences("clock", Context.MODE_PRIVATE)
         val currentKeyCode = prefs.getString("key", null)
-
-        if (currentKeyCode == null) {
-            return Toast.makeText(this, "Você precisa ativar uma Key para resgatar um convite.", Toast.LENGTH_LONG).show()
-        }
+        if (currentKeyCode == null) return Toast.makeText(this, "Ative uma Key para resgatar.", Toast.LENGTH_LONG).show()
 
         val btnRedeem = findViewById<Button>(R.id.btnRedeemCode)
-        btnRedeem.isEnabled = false
-        btnRedeem.text = "Verificando..."
+        btnRedeem.isEnabled = false; btnRedeem.text = "Verificando..."
 
         db.collection("keys").document(currentKeyCode).get().addOnSuccessListener { doc ->
             val k = doc.toObject(KeyEntry::class.java)
-            
-            // REGRA PREMIUM: KEY BÔNUS NÃO PODE GERAR CONVITE
             if (k != null && k.isBonusKey) {
-                Toast.makeText(this, "❌ Keys gratuitas não podem gerar convites. Compre uma Key para indicar.", Toast.LENGTH_LONG).show()
-                btnRedeem.isEnabled = true
-                btnRedeem.text = "RESGATAR CÓDIGO"
-                return@addOnSuccessListener
+                Toast.makeText(this, "❌ Keys grátis não geram convites.", Toast.LENGTH_LONG).show()
+                btnRedeem.isEnabled = true; btnRedeem.text = "RESGATAR CÓDIGO"; return@addOnSuccessListener
             }
-
             if (k != null && k.usedForInvite) {
-                Toast.makeText(this, "❌ Esta Key já foi usada para resgatar um convite. Compre uma nova Key.", Toast.LENGTH_LONG).show()
-                btnRedeem.isEnabled = true
-                btnRedeem.text = "RESGATAR CÓDIGO"
-                return@addOnSuccessListener
+                Toast.makeText(this, "❌ Esta Key já usou um convite.", Toast.LENGTH_LONG).show()
+                btnRedeem.isEnabled = true; btnRedeem.text = "RESGATAR CÓDIGO"; return@addOnSuccessListener
             }
 
             val targetDeviceIdPrefix = friendCode.replace("LUKS-", "").replace("-", "").lowercase()
-            
             doc.reference.update("usedForInvite", true).addOnSuccessListener {
                 val newCode = "LUKS-BONUS-" + UUID.randomUUID().toString().take(4).uppercase()
-                
-                // CRIA A KEY COMO BÔNUS (isBonusKey = true)
                 val freeKey = KeyEntry(
-                    code = newCode,
-                    durationMs = 86400000L,
-                    createdAt = System.currentTimeMillis(),
-                    deviceIds = listOf(targetDeviceIdPrefix),
-                    maxDevices = 1,
-                    isBonusKey = true 
+                    code = newCode, durationMs = 86400000L, createdAt = System.currentTimeMillis(),
+                    deviceIds = listOf(targetDeviceIdPrefix), maxDevices = 1, isBonusKey = true 
                 )
-
                 db.collection("keys").document(newCode).set(freeKey).addOnSuccessListener {
-                    Toast.makeText(this, "✅ Convite resgatado! Seu amigo ganhou 1 dia grátis.", Toast.LENGTH_LONG).show()
-                    etFriendCode.setText("")
-                    btnRedeem.isEnabled = true
-                    btnRedeem.text = "RESGATAR CÓDIGO"
+                    Toast.makeText(this, "✅ Convite resgatado! Seu amigo ganhou 1 dia.", Toast.LENGTH_LONG).show()
+                    etFriendCode.setText(""); btnRedeem.isEnabled = true; btnRedeem.text = "RESGATAR CÓDIGO"
                 }.addOnFailureListener {
                     Toast.makeText(this, "Erro: ${it.message}", Toast.LENGTH_SHORT).show()
-                    btnRedeem.isEnabled = true
-                    btnRedeem.text = "RESGATAR CÓDIGO"
+                    btnRedeem.isEnabled = true; btnRedeem.text = "RESGATAR CÓDIGO"
                 }
             }
         }
     }
 
     private fun loadMyRewards() {
-        rewardsListener = db.collection("keys")
-            .whereArrayContains("deviceIds", myDeviceId)
-            .addSnapshotListener { snap, err ->
+        rewardsListener = db.collection("keys").whereArrayContains("deviceIds", myDeviceId).addSnapshotListener { snap, err ->
                 if (err != null) return@addSnapshotListener
                 rewardsContainer.removeAllViews()
                 var hasReward = false
-                
                 snap?.documents?.forEach { doc ->
                     val k = doc.toObject(KeyEntry::class.java) ?: return@forEach
                     if (k.activatedAt == 0L && k.code.startsWith("LUKS-BONUS")) {
                         hasReward = true
                         val tv = TextView(this).apply {
                             text = "🎁 ${k.code}\n1 Dia Grátis (Toque para copiar)"
-                            setTextColor(Color.parseColor("#00E676"))
-                            setPadding(24, 24, 24, 24)
-                            setBackgroundColor(Color.parseColor("#1A1A1A"))
+                            setTextColor(Color.parseColor("#00E676")); setPadding(24, 24, 24, 24); setBackgroundColor(Color.parseColor("#1A1A1A"))
                             setOnClickListener {
                                 val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                                 clipboard.setPrimaryClip(ClipData.newPlainText("Recompensa", k.code))
@@ -138,24 +148,14 @@ class InviteActivity : AppCompatActivity() {
                             }
                         }
                         val params = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
-                        params.setMargins(0, 0, 0, 16)
-                        tv.layoutParams = params
-                        rewardsContainer.addView(tv)
+                        params.setMargins(0, 0, 0, 16); tv.layoutParams = params; rewardsContainer.addView(tv)
                     }
                 }
-
                 if (!hasReward) {
-                    val tv = TextView(this).apply {
-                        text = "Nenhuma recompensa ainda. Convide seus amigos!"
-                        setTextColor(Color.parseColor("#666666"))
-                    }
+                    val tv = TextView(this).apply { text = "Nenhuma recompensa ainda."; setTextColor(Color.parseColor("#666666")) }
                     rewardsContainer.addView(tv)
                 }
             }
     }
-
-    override fun onDestroy() {
-        rewardsListener?.remove()
-        super.onDestroy()
-    }
+    override fun onDestroy() { rewardsListener?.remove(); super.onDestroy() }
 }
