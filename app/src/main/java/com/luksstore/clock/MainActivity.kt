@@ -185,7 +185,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showSettingsDialog() {
-        // REMOVIDO A OPÇÃO DE RESETAR APARELHOS AQUI
+        // RESET DE APARELHOS REMOVIDO CONFORME SOLICITADO
         val options = arrayOf("Alterar Tema", "Ativar Modo Disfarce (Relógio)")
         AlertDialog.Builder(this).setTitle("Configurações").setItems(options) { _, which ->
             if (which == 0) showThemeDialog() 
