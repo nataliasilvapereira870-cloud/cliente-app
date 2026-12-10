@@ -40,10 +40,12 @@ class InviteActivity : AppCompatActivity() {
         inviteCode = "LUKS-" + myDeviceId.take(4).uppercase() + "-" + myDeviceId.takeLast(4).uppercase()
         tvMyInviteCode.text = inviteCode
 
-        // BOTÃO COMPARTILHAR WHATSAPP/DISCORD
-        findViewById<Button>(R.id.btnShareCode).setOnClickListener {
-            showShareDialog()
+        // BOTÃO DISCORD
+        findViewById<Button>(R.id.btnDiscordInvite).setOnClickListener {
+            try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://discord.gg/am8eZ7BCpa"))) } catch (e: Exception) {}
         }
+
+        findViewById<Button>(R.id.btnShareCode).setOnClickListener { showShareDialog() }
 
         findViewById<Button>(R.id.btnRedeemCode).setOnClickListener {
             val friendCode = etFriendCode.text.toString().trim().uppercase()
@@ -55,14 +57,13 @@ class InviteActivity : AppCompatActivity() {
         loadMyRewards()
     }
 
-    // DIALOG BONITO DE COMPARTILHAR
     private fun showShareDialog() {
         val dialog = Dialog(this)
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
-        dialog.setContentView(R.layout.dialog_share) // Usaremos o layout base
+        dialog.setContentView(R.layout.dialog_share)
         dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
 
-        val msg = "Oi! 😊 Tô usando a LUKS STORE e você pode resgatar meu código de convite: $inviteCode. É só colocar na área de convites do app!"
+        val msg = "Oi! 😊 Tô usando a LUKS STORE e você pode resgatar meu código de convite: $inviteCode. É só colocar na área de convites do app e comprar sua Key para ganharmos recompensas juntos! Link do Discord: https://discord.gg/am8eZ7BCpa"
         
         dialog.findViewById<Button>(R.id.btnShareWhats).setOnClickListener { shareTo("com.whatsapp", msg); dialog.dismiss() }
         dialog.findViewById<Button>(R.id.btnShareInsta).setOnClickListener { shareTo("com.instagram.android", msg); dialog.dismiss() }
@@ -74,7 +75,6 @@ class InviteActivity : AppCompatActivity() {
             Toast.makeText(this, "Copiado!", Toast.LENGTH_SHORT).show()
             dialog.dismiss()
         }
-
         dialog.show()
     }
 
@@ -86,7 +86,6 @@ class InviteActivity : AppCompatActivity() {
         }
         try { startActivity(intent) } 
         catch (e: Exception) { 
-            // Se o app não estiver instalado, abre o compartilhamento padrão
             val fallback = Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, message) }
             startActivity(Intent.createChooser(fallback, "Compartilhar via"))
         }
@@ -95,7 +94,7 @@ class InviteActivity : AppCompatActivity() {
     private fun redeemInvite(friendCode: String) {
         val prefs = getSharedPreferences("clock", Context.MODE_PRIVATE)
         val currentKeyCode = prefs.getString("key", null)
-        if (currentKeyCode == null) return Toast.makeText(this, "Ative uma Key para resgatar.", Toast.LENGTH_LONG).show()
+        if (currentKeyCode == null) return Toast.makeText(this, "Ative uma Key comprada para resgatar.", Toast.LENGTH_LONG).show()
 
         val btnRedeem = findViewById<Button>(R.id.btnRedeemCode)
         btnRedeem.isEnabled = false; btnRedeem.text = "Verificando..."
@@ -103,7 +102,7 @@ class InviteActivity : AppCompatActivity() {
         db.collection("keys").document(currentKeyCode).get().addOnSuccessListener { doc ->
             val k = doc.toObject(KeyEntry::class.java)
             if (k != null && k.isBonusKey) {
-                Toast.makeText(this, "❌ Keys grátis não geram convites.", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, "❌ Keys grátis não podem gerar convites.", Toast.LENGTH_LONG).show()
                 btnRedeem.isEnabled = true; btnRedeem.text = "RESGATAR CÓDIGO"; return@addOnSuccessListener
             }
             if (k != null && k.usedForInvite) {
@@ -119,7 +118,7 @@ class InviteActivity : AppCompatActivity() {
                     deviceIds = listOf(targetDeviceIdPrefix), maxDevices = 1, isBonusKey = true 
                 )
                 db.collection("keys").document(newCode).set(freeKey).addOnSuccessListener {
-                    Toast.makeText(this, "✅ Convite resgatado! Seu amigo ganhou 1 dia.", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this, "✅ Convite resgatado! Seu amigo ganhou 1 dia grátis.", Toast.LENGTH_LONG).show()
                     etFriendCode.setText(""); btnRedeem.isEnabled = true; btnRedeem.text = "RESGATAR CÓDIGO"
                 }.addOnFailureListener {
                     Toast.makeText(this, "Erro: ${it.message}", Toast.LENGTH_SHORT).show()
