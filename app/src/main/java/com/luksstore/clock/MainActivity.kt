@@ -55,8 +55,6 @@ class MainActivity : AppCompatActivity() {
     private lateinit var icInvite: ImageView
     
     private lateinit var activateBtn: Button
-    
-    // APENAS O CONFETTE FICOU (Som removido)
     private lateinit var konfettiView: KonfettiView
     
     private var appListener: ListenerRegistration? = null
@@ -108,11 +106,8 @@ class MainActivity : AppCompatActivity() {
         icSettings = menuSettings.getChildAt(0) as ImageView
         icInvite = menuInvite.getChildAt(0) as ImageView
         activateBtn = findViewById(R.id.activate)
-
-        // Inicializa apenas o Confete
         konfettiView = findViewById(R.id.konfettiView)
 
-        // Cliques sem som (apenas vibração e ação)
         activateBtn.setOnClickListener { v -> v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY); activate() }
         menuSupport.setOnClickListener { v -> v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY); drawer.closeDrawers(); startActivity(Intent(this, SupportActivity::class.java)); overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out) }
         menuInvite.setOnClickListener { v -> v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY); drawer.closeDrawers(); startActivity(Intent(this, InviteActivity::class.java)); overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out) }
@@ -190,27 +185,12 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showSettingsDialog() {
-        val options = arrayOf("Alterar Tema", "Ativar Modo Disfarce (Relógio)", "Gerenciar Aparelhos (Reset)")
+        // REMOVIDO A OPÇÃO DE RESETAR APARELHOS AQUI
+        val options = arrayOf("Alterar Tema", "Ativar Modo Disfarce (Relógio)")
         AlertDialog.Builder(this).setTitle("Configurações").setItems(options) { _, which ->
             if (which == 0) showThemeDialog() 
             else if (which == 1) toggleDisguise()
-            else if (which == 2) resetDevices() 
         }.show()
-    }
-
-    private fun resetDevices() {
-        if (currentKey.isEmpty()) return Toast.makeText(this, "Ative uma Key primeiro.", Toast.LENGTH_SHORT).show()
-        
-        AlertDialog.Builder(this)
-            .setTitle("Gerenciar Aparelhos")
-            .setMessage("Se você trocou de celular, pode resetar seus aparelhos aqui. Isso vai desconectar todos os outros aparelhos, mantendo apenas este celular atual ativo.\n\nDeseja continuar?")
-            .setPositiveButton("Resetar") { _, _ ->
-                val myId = deviceId()
-                db.collection("keys").document(currentKey).update("deviceIds", listOf(myId))
-                    .addOnSuccessListener { Toast.makeText(this, "✅ Aparelhos resetados! Apenas este celular está ativo.", Toast.LENGTH_LONG).show() }
-                    .addOnFailureListener { e -> Toast.makeText(this, "Erro ao resetar: ${e.message}", Toast.LENGTH_SHORT).show() }
-            }
-            .setNegativeButton("Cancelar", null).show()
     }
 
     private fun toggleDisguise() {
@@ -360,12 +340,8 @@ class MainActivity : AppCompatActivity() {
         kicked = false; expiresAt = exp; lockView.visibility = View.GONE; btnContainer.visibility = View.VISIBLE
         setMenuLockedState(false); watchButtons(); watchConfig(); watchKeyRevocation(); startCountdown()
         
-        // APENAS O CONFETTE NA ATIVAÇÃO (Som removido)
         val party = Party(
-            speed = 0f,
-            maxSpeed = 30f,
-            damping = 0.9f,
-            spread = 360,
+            speed = 0f, maxSpeed = 30f, damping = 0.9f, spread = 360,
             colors = listOf(0xA020F0, 0xFF1744, 0x00E676, 0xFFC107),
             position = Position.Relative(0.5, 0.3),
             emitter = Emitter(duration = 2, TimeUnit.SECONDS).perSecond(100)
