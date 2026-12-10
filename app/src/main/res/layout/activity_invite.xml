@@ -5,110 +5,31 @@
     android:fitsSystemWindows="true"
     android:background="#0A0A0A"
     android:orientation="vertical"
-    android:padding="24dp">
+    android:padding="16dp">
 
-    <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="Programa de Convites"
-        android:textColor="#A020F0"
-        android:textSize="24sp"
-        android:textStyle="bold"
-        android:layout_marginBottom="8dp"/>
-
-    <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="Convide seus amigos! Quando eles comprarem uma Key e usarem seu código, você ganha 1 dia grátis."
-        android:textColor="#AAAAAA"
-        android:textSize="14sp"
-        android:layout_marginBottom="32dp"/>
-
-    <!-- MEU CÓDIGO -->
-    <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="Seu Código de Convite:"
-        android:textColor="#FFFFFF"
-        android:textSize="16sp"
-        android:layout_marginBottom="8dp"/>
-
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:layout_marginBottom="32dp">
-        
-        <TextView
-            android:id="@+id/tvMyInviteCode"
-            android:layout_width="0dp"
-            android:layout_height="50dp"
-            android:layout_weight="1"
-            android:background="#1A1A1A"
-            android:gravity="center_vertical"
-            android:padding="16dp"
-            android:text="LUKS-XXXX-XXXX"
-            android:textColor="#00E676"
-            android:textSize="18sp"
-            android:textStyle="bold"/>
-            
-        <Button
-            android:id="@+id/btnCopyCode"
-            android:layout_width="wrap_content"
-            android:layout_height="50dp"
-            android:text="COPIAR"
-            android:backgroundTint="#A020F0"
-            android:layout_marginStart="8dp"/>
+    <!-- TOPO COM BOTÃO SAIR -->
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginBottom="16dp">
+        <ImageButton android:id="@+id/btnExitInvite" android:layout_width="48dp" android:layout_height="48dp" android:background="?attr/selectableItemBackgroundBorderless" android:src="@drawable/ic_arrow_back" />
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Programa de Convites" android:textColor="#A020F0" android:textSize="20sp" android:textStyle="bold" android:layout_marginStart="8dp"/>
     </LinearLayout>
 
-    <!-- RESGATAR CÓDIGO -->
-    <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="Resgatar Convite de um Amigo:"
-        android:textColor="#FFFFFF"
-        android:textSize="16sp"
-        android:layout_marginBottom="8dp"/>
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Convide seus amigos! Quando eles comprarem uma Key e usarem seu código, você ganha 1 dia grátis." android:textColor="#AAAAAA" android:textSize="14sp" android:layout_marginBottom="24dp"/>
 
-    <EditText
-        android:id="@+id/etFriendCode"
-        android:layout_width="match_parent"
-        android:layout_height="50dp"
-        android:hint="Cole o código do seu amigo aqui"
-        android:textColor="#FFFFFF"
-        android:textColorHint="#666666"
-        android:backgroundTint="#A020F0"
-        android:inputType="text"
-        android:layout_marginBottom="16dp"/>
+    <!-- SEU CÓDIGO -->
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Seu Código Único:" android:textColor="#FFFFFF" android:textSize="16sp" android:layout_marginBottom="8dp"/>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginBottom="16dp">
+        <TextView android:id="@+id/tvMyInviteCode" android:layout_width="0dp" android:layout_height="50dp" android:layout_weight="1" android:background="#1A1A1A" android:gravity="center_vertical" android:padding="16dp" android:text="LUKS-XXXX-XXXX" android:textColor="#00E676" android:textSize="18sp" android:textStyle="bold"/>
+        <Button android:id="@+id/btnShareCode" android:layout_width="wrap_content" android:layout_height="50dp" android:text="COMPARTILHAR" android:backgroundTint="#00E676" android:textColor="#000000" android:textStyle="bold" android:layout_marginStart="8dp"/>
+    </LinearLayout>
 
-    <Button
-        android:id="@+id/btnRedeemCode"
-        android:layout_width="match_parent"
-        android:layout_height="50dp"
-        android:text="RESGATAR CÓDIGO"
-        android:backgroundTint="#00E676"
-        android:textColor="#000000"
-        android:textStyle="bold"
-        android:layout_marginBottom="32dp"/>
+    <!-- RESGATAR -->
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Resgatar Convite de um Amigo:" android:textColor="#FFFFFF" android:textSize="16sp" android:layout_marginBottom="8dp"/>
+    <EditText android:id="@+id/etFriendCode" android:layout_width="match_parent" android:layout_height="50dp" android:hint="Cole o código do amigo aqui" android:textColor="#FFFFFF" android:textColorHint="#666666" android:backgroundTint="#A020F0" android:inputType="text" android:layout_marginBottom="16dp"/>
+    <Button android:id="@+id/btnRedeemCode" android:layout_width="match_parent" android:layout_height="50dp" android:text="RESGATAR CÓDIGO" android:backgroundTint="#A020F0" android:textColor="#FFFFFF" android:textStyle="bold" android:layout_marginBottom="24dp"/>
 
-    <!-- MINHAS RECOMPENSAS -->
-    <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="Suas Recompensas Ganhas:"
-        android:textColor="#FFFFFF"
-        android:textSize="16sp"
-        android:layout_marginBottom="8dp"/>
-
-    <ScrollView
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1">
-        
-        <LinearLayout
-            android:id="@+id/rewardsContainer"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"/>
+    <!-- RECOMPENSAS -->
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Suas Recompensas Ganhas:" android:textColor="#FFFFFF" android:textSize="16sp" android:layout_marginBottom="8dp"/>
+    <ScrollView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+        <LinearLayout android:id="@+id/rewardsContainer" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"/>
     </ScrollView>
 </LinearLayout>
