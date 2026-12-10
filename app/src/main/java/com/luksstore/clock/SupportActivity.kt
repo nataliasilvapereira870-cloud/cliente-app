@@ -10,6 +10,7 @@ import android.view.Gravity
 import android.view.View
 import android.widget.*
 import androidx.appcompat.app.AppCompatActivity
+import com.google.firebase.firestore.FirebaseFirestore
 
 class SupportActivity : AppCompatActivity() {
 
@@ -18,7 +19,13 @@ class SupportActivity : AppCompatActivity() {
     private lateinit var optionsContainer: LinearLayout
     private lateinit var tvTypingIndicator: TextView
     private val handler = Handler(Looper.getMainLooper())
-
+    private val db by lazy { FirebaseFirestore.getInstance() }
+    
+    // Textos Padrões (Caso o Admin não mude)
+    private var txtWelcome = "Olá! Sou a LUKS IA. Como posso te ajudar hoje?"
+    private var txtInvite = "O Programa de Convites é a nossa forma de te recompensar!\n\n1. Copie seu código único no menu lateral.\n2. Envie para um amigo que ainda não tem Key.\n3. Quando ele comprar a Key dele e usar seu código, você ganha 1 dia de Key GRÁTIS na hora!\n\n⚠️ Lembrando: Só Keys compradas na LUKS STORE podem resgatar convites. Keys grátis não geram códigos."
+    private var txtDiscord = "Entre no nosso Discord para suporte humano e novidades!"
+    
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_support)
@@ -30,8 +37,22 @@ class SupportActivity : AppCompatActivity() {
         
         findViewById<ImageButton>(R.id.btnBackSupport).setOnClickListener { finish() }
 
-        addBotMessage("Olá! Sou a LUKS IA. Como posso te ajudar hoje?")
-        showInitialOptions()
+        carregarTextosDinamicos()
+    }
+
+    private fun carregarTextosDinamicos() {
+        db.collection("config").document("texts").get().addOnSuccessListener { doc ->
+            if (doc.exists()) {
+                txtWelcome = doc.getString("ia_welcome") ?: txtWelcome
+                txtInvite = doc.getString("ia_invite") ?: txtInvite
+                txtDiscord = doc.getString("ia_discord") ?: txtDiscord
+            }
+            addBotMessage(txtWelcome)
+            showInitialOptions()
+        }.addOnFailureListener {
+            addBotMessage(txtWelcome)
+            showInitialOptions()
+        }
     }
 
     private fun showInitialOptions() {
@@ -44,8 +65,7 @@ class SupportActivity : AppCompatActivity() {
             when(selected) {
                 "⚠️ Erro: Pdcache não encontrado" -> {
                     addUserMessage(selected)
-                    botResponse("O erro 'Pdcache' significa que o jogo bloqueou os arquivos ou não foi aberto corretamente.\n\n1. Abra o Free Fire, entre na Sala de Treino por 2 minutos e feche.\n2. Se o erro continuar, execute o diagnóstico abaixo.")
-                    // Aqui você pode adicionar a lógica do botão de diagnóstico se quiser
+                    botResponse("O erro 'Pdcache' significa que o jogo bloqueou os arquivos ou não foi aberto corretamente.\n\n1. Abra o Free Fire, entre na Sala de Treino por 2 minutos e feche.\n2. Se o erro continuar, execute o diagnóstico.")
                 }
                 "❌ O Script não executa" -> {
                     addUserMessage(selected)
@@ -53,12 +73,12 @@ class SupportActivity : AppCompatActivity() {
                 }
                 "🎟️ O que é o Código de Convite?" -> {
                     addUserMessage(selected)
-                    botResponse("O Código de Convite é um sistema de recompensas!\n\n1. Você pega o seu código no menu lateral.\n2. Envia para um amigo.\n3. Se ele comprar uma Key e usar seu código, você ganha 1 dia grátis!\n\nLembrando: só Keys compradas podem resgatar códigos, Keys grátis não.")
+                    botResponse(txtInvite)
                 }
                 else -> {
                     addUserMessage(selected)
-                    botResponse("Para problemas variados, a melhor solução é falar com um humano.")
-                    addInstagramButton()
+                    botResponse(txtDiscord)
+                    addDiscordButton()
                 }
             }
         }
@@ -66,14 +86,11 @@ class SupportActivity : AppCompatActivity() {
 
     private fun botResponse(text: String) {
         tvTypingIndicator.visibility = View.VISIBLE
-        optionsContainer.removeAllViews() // Esconde os botões enquanto a IA pensa
-        
+        optionsContainer.removeAllViews()
         handler.postDelayed({
             tvTypingIndicator.visibility = View.GONE
             addBotMessage(text)
-            if (text.contains("humano")) addInstagramButton()
-            // Se quiser que os botões voltem, basta chamar showInitialOptions() aqui
-        }, 1500) // 1.5 segundos de delay
+        }, 1500)
     }
 
     private fun addBotMessage(text: String) {
@@ -122,13 +139,13 @@ class SupportActivity : AppCompatActivity() {
         scrollDown()
     }
 
-    private fun addInstagramButton() {
+    private fun addDiscordButton() {
         val btn = Button(this).apply {
-            text = "📸 Falar com Suporte"
-            setBackgroundColor(Color.parseColor("#E1306C"))
+            text = "🎮 Entrar no Discord LUKS"
+            setBackgroundColor(Color.parseColor("#5865F2"))
             setTextColor(Color.WHITE)
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { setMargins(0, 16, 0, 0) }
-            setOnClickListener { try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.instagram.com/luksstore001"))) } catch (e: Exception) {} }
+            setOnClickListener { try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://discord.gg/am8eZ7BCpa"))) } catch (e: Exception) {} }
         }
         chatContainer.addView(btn)
         scrollDown()
