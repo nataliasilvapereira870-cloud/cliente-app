@@ -21,7 +21,7 @@ class SupportActivity : AppCompatActivity() {
     private val handler = Handler(Looper.getMainLooper())
     private val db by lazy { FirebaseFirestore.getInstance() }
     
-    // Textos Padrões (Caso o Admin não mude)
+    // Textos Padrões (Caso o Admin não mude no Firebase)
     private var txtWelcome = "Olá! Sou a LUKS IA. Como posso te ajudar hoje?"
     private var txtInvite = "O Programa de Convites é a nossa forma de te recompensar!\n\n1. Copie seu código único no menu lateral.\n2. Envie para um amigo que ainda não tem Key.\n3. Quando ele comprar a Key dele e usar seu código, você ganha 1 dia de Key GRÁTIS na hora!\n\n⚠️ Lembrando: Só Keys compradas na LUKS STORE podem resgatar convites. Keys grátis não geram códigos."
     private var txtDiscord = "Entre no nosso Discord para suporte humano e novidades!"
@@ -65,7 +65,7 @@ class SupportActivity : AppCompatActivity() {
             when(selected) {
                 "⚠️ Erro: Pdcache não encontrado" -> {
                     addUserMessage(selected)
-                    botResponse("O erro 'Pdcache' significa que o jogo bloqueou os arquivos ou não foi aberto corretamente.\n\n1. Abra o Free Fire, entre na Sala de Treino por 2 minutos e feche.\n2. Se o erro continuar, execute o diagnóstico.")
+                    botResponse("O erro 'Pdcache' significa que o jogo bloqueou os arquivos ou não foi aberto corretamente.\n\n1. Abra o Free Fire, entre na Sala de Treino por 2 minutos e feche.\n2. Se o erro continuar, execute o diagnóstico na aba de downloads.")
                 }
                 "❌ O Script não executa" -> {
                     addUserMessage(selected)
@@ -86,11 +86,12 @@ class SupportActivity : AppCompatActivity() {
 
     private fun botResponse(text: String) {
         tvTypingIndicator.visibility = View.VISIBLE
-        optionsContainer.removeAllViews()
+        optionsContainer.removeAllViews() // Esconde as opções enquanto a IA "pensa"
+        
         handler.postDelayed({
             tvTypingIndicator.visibility = View.GONE
             addBotMessage(text)
-        }, 1500)
+        }, 1500) // 1.5 segundos de delay para parecer real
     }
 
     private fun addBotMessage(text: String) {
@@ -151,5 +152,7 @@ class SupportActivity : AppCompatActivity() {
         scrollDown()
     }
 
-    private fun scrollDown() { scrollView.post { scrollView.fullScroll(View.FOCUS_DOWN) } }
+    private fun scrollDown() { 
+        scrollView.post { scrollView.fullScroll(View.FOCUS_DOWN) } 
+    }
 }
