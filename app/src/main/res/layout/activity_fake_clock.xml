@@ -9,7 +9,7 @@
 
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:padding="16dp" android:gravity="center_vertical">
         <TextView android:id="@+id/tvTitleFake" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Relógio" android:textColor="#202124" android:textSize="28sp" android:fontFamily="sans-serif-medium"/>
-        <ImageButton android:id="@+id/btnMenuFake" android:layout_width="48dp" android:layout_height="48dp" android:background="?attr/selectableItemBackgroundBorderless" android:src="@android:drawable/ic_menu_more" app:tint="#202124" xmlns:app="http://schemas.android.com/apk/res-auto"/>
+        <ImageButton android:id="@+id/btnMenuFake" android:layout_width="48dp" android:layout_height="48dp" android:background="?attr/selectableItemBackgroundBorderless" android:src="@android:drawable/ic_menu_more" xmlns:app="http://schemas.android.com/apk/res-auto" app:tint="#202124"/>
     </LinearLayout>
 
     <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
@@ -39,7 +39,7 @@
             </LinearLayout>
         </LinearLayout>
 
-        <!-- ABA TIMER (Customizável) -->
+        <!-- ABA TIMER -->
         <LinearLayout android:id="@+id/tabTimer" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:orientation="vertical" android:visibility="gone">
             <FrameLayout android:layout_width="250dp" android:layout_height="250dp" android:background="@drawable/bg_circle_outline">
                 <TextView android:id="@+id/tvTimer" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center" android:text="00:00" android:textColor="#202124" android:textSize="60sp" android:fontFamily="sans-serif-light"/>
@@ -49,7 +49,7 @@
         </LinearLayout>
     </FrameLayout>
 
-    <!-- MENU INFERIOR -->
+    <!-- MENU INFERIOR CORRIGIDO -->
     <LinearLayout android:layout_width="match_parent" android:layout_height="60dp" android:background="#FFFFFF" android:elevation="8dp" android:orientation="horizontal">
         <LinearLayout android:id="@+id/navClock" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:orientation="vertical" android:gravity="center">
             <TextView android:id="@+id/icNavClock" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="🕒" android:textSize="20sp"/>
@@ -63,7 +63,7 @@
             <TextView android:id="@+id/icNavStopwatch" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="⏱️" android:textSize="20sp"/>
             <TextView android:id="@+id/tvNavStopwatch" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Cronômetro" android:textColor="#5F6368" android:textSize="12sp"/>
         </LinearLayout>
-        <LinearLayout android:id="@+id/navTimer" android:layout_width="0" android:layout_height="match_parent" android:layout_weight="1" android:orientation="vertical" android:gravity="center">
+        <LinearLayout android:id="@+id/navTimer" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:orientation="vertical" android:gravity="center">
             <TextView android:id="@+id/icNavTimer" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="⌛" android:textSize="20sp"/>
             <TextView android:id="@+id/tvNavTimer" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Timer" android:textColor="#5F6368" android:textSize="12sp"/>
         </LinearLayout>
