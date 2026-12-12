@@ -2,8 +2,10 @@ plugins {
     id 'com.android.application'
     id 'org.jetbrains.kotlin.android'
     id 'com.google.gms.google-services'
-    id 'AndResGuard'
 }
+
+// APLICA O PLUGIN CORRETAMENTE
+apply plugin: 'AndResGuard'
 
 android {
     namespace 'com.luksstore.clock'
@@ -42,7 +44,7 @@ dependencies {
     implementation 'nl.dionsegijn:konfetti-xml:2.0.4'
 }
 
-// CONFIGURAÇÃO DO ANDRESGUARD (MÁGICA DA INTERFACE)
+// CONFIGURAÇÃO DO ANDRESGUARD
 andResGuard {
     mappingFile = null
     use7zip = true
@@ -54,7 +56,6 @@ andResGuard {
         "R.mipmap.ic_launcher_round",
         "R.drawable.logo_luks",
         
-        // Firebase exigências
         "R.string.google_app_id",
         "R.string.gcm_defaultSenderId",
         "R.string.default_web_client_id",
@@ -67,6 +68,6 @@ andResGuard {
         "*.png", "*.jpg", "*.jpeg", "*.gif"
     ]
     sevenzip { 
-        artifact = "cn.lalaki.AndResGuard:SevenZip:2.0.4" 
+        artifact = "cn.lalaki.AndResGuard:SevenZip:2.0.2" 
     }
 }
