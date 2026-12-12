@@ -14,23 +14,27 @@
         android:textColor="#FFFFFF"
         android:textSize="18sp"
         android:textStyle="bold"
-        android:layout_marginBottom="16dp"/>
+        android:layout_marginBottom="24dp"/>
 
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:weightSum="4" android:layout_marginBottom="24dp">
+        
         <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:gravity="center">
-            <Button android:id="@+id/btnShareWhats" android:layout_width="60dp" android:layout_height="60dp" android:text="W" android:backgroundTint="#25D366" android:textColor="#FFFFFF" android:textSize="24sp" android:textStyle="bold"/>
+            <ImageButton android:id="@+id/btnShareWhats" android:layout_width="60dp" android:layout_height="60dp" android:background="?attr/selectableItemBackgroundBorderless" android:src="@drawable/ic_whatsapp" android:scaleType="fitCenter"/>
             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="WhatsApp" android:textColor="#AAAAAA" android:textSize="12sp" android:layout_marginTop="4dp"/>
         </LinearLayout>
+        
         <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:gravity="center">
-            <Button android:id="@+id/btnShareInsta" android:layout_width="60dp" android:layout_height="60dp" android:text="I" android:backgroundTint="#E1306C" android:textColor="#FFFFFF" android:textSize="24sp" android:textStyle="bold"/>
+            <ImageButton android:id="@+id/btnShareInsta" android:layout_width="60dp" android:layout_height="60dp" android:background="?attr/selectableItemBackgroundBorderless" android:src="@drawable/ic_instagram" android:scaleType="fitCenter"/>
             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Instagram" android:textColor="#AAAAAA" android:textSize="12sp" android:layout_marginTop="4dp"/>
         </LinearLayout>
+        
         <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:gravity="center">
-            <Button android:id="@+id/btnShareDiscord" android:layout_width="60dp" android:layout_height="60dp" android:text="D" android:backgroundTint="#5865F2" android:textColor="#FFFFFF" android:textSize="24sp" android:textStyle="bold"/>
+            <ImageButton android:id="@+id/btnShareDiscord" android:layout_width="60dp" android:layout_height="60dp" android:background="?attr/selectableItemBackgroundBorderless" android:src="@drawable/ic_discord" android:scaleType="fitCenter"/>
             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Discord" android:textColor="#AAAAAA" android:textSize="12sp" android:layout_marginTop="4dp"/>
         </LinearLayout>
+        
         <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:gravity="center">
-            <Button android:id="@+id/btnShareTiktok" android:layout_width="60dp" android:layout_height="60dp" android:text="T" android:backgroundTint="#000000" android:textColor="#FFFFFF" android:textSize="24sp" android:textStyle="bold"/>
+            <ImageButton android:id="@+id/btnShareTiktok" android:layout_width="60dp" android:layout_height="60dp" android:background="?attr/selectableItemBackgroundBorderless" android:src="@drawable/ic_tiktok" android:scaleType="fitCenter"/>
             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="TikTok" android:textColor="#AAAAAA" android:textSize="12sp" android:layout_marginTop="4dp"/>
         </LinearLayout>
     </LinearLayout>
