@@ -7,7 +7,7 @@
     android:fitsSystemWindows="true"
     android:background="#0A0A0A">
 
-    <!-- TOPO COM SETINHA -->
+    <!-- TOPO COM SETINHA E SUA IMAGEM -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -23,11 +23,12 @@
             android:background="?attr/selectableItemBackgroundBorderless"
             android:src="@drawable/ic_arrow_back" />
 
+        <!-- AQUI ESTÁ A SUA IMAGEM -->
         <ImageView
             android:layout_width="40dp"
             android:layout_height="40dp"
-            android:src="@drawable/ic_support"
-            app:tint="#A020F0"
+            android:src="@drawable/ia_avatar"
+            android:scaleType="fitCenter"
             android:layout_marginStart="8dp"/>
 
         <TextView
