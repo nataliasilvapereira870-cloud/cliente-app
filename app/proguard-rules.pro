@@ -6,15 +6,11 @@
 -allowaccessmodification
 -overloadaggressively
 
-# Ofusca todos os pacotes e classes para 'a.a.a'
 -repackageclasses 'a.a.a'
 -obfuscationdictionary dictionary.txt
 -classobfuscationdictionary dictionary.txt
 -packageobfuscationdictionary dictionary.txt
 
-# ==========================================
-# REGRAS PARA O APP NÃO QUEBRAR
-# ==========================================
 # Modelos (Firebase precisa dos nomes)
 -keep class com.luksstore.clock.KeyEntry { *; }
 -keep class com.luksstore.clock.AppButton { *; }
