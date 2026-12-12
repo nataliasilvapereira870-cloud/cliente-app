@@ -6,12 +6,8 @@ plugins {
     id 'cn.lalaki.AndResGuard' version '2.0.4' apply false
 }
 
-allprojects {
-    repositories {
-        google()
-        mavenCentral()
-    }
-}
+// REMOVEMOS O BLOCO allprojects DAQUI! 
+// O Gradle agora vai buscar os repositórios direto do settings.gradle
 
 tasks.register('clean', Delete) {
     delete rootProject.buildDir
