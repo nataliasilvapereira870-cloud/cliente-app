@@ -16,13 +16,13 @@ jobs:
           
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.7'
+          # ATUALIZADO PARA A VERSÃO QUE SUPORTA O PLUGIN
+          gradle-version: '8.8.2'
           
       - name: Gerar Keystore
         run: |
           keytool -genkey -v -keystore app/release.keystore -storepass android -alias androidreleasekey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android, OU=Android, O=Android, L=Android, ST=Android, C=US"
           
-      # AQUI ESTÁ A MÁGICA: EM VEZ DE assembleRelease, RODAMOS resguardRelease
       - name: Compilar Release Blindado (AndResGuard + ProGuard)
         run: |
           gradle resguardRelease --no-daemon \
@@ -35,5 +35,4 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: cliente-apk-blindado
-          # O AndResGuard salva o apk final em uma pasta diferente
           path: app/build/outputs/apk/release/*.apk
