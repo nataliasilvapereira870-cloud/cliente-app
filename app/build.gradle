@@ -2,8 +2,9 @@ plugins {
     id 'com.android.application'
     id 'org.jetbrains.kotlin.android'
     id 'com.google.gms.google-services'
-    id 'cn.lalaki.AndResGuard'
 }
+
+apply plugin: 'AndResGuard'
 
 def keystorePath = System.getenv("SIGNING_KEY_STORE_PATH")
 
@@ -40,7 +41,6 @@ android {
             minifyEnabled true
             shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
-            // useSign = true exige um signingConfig; sem keystore de release, usa o debug
             signingConfig keystorePath ? signingConfigs.release : signingConfigs.debug
         }
         debug {
@@ -72,6 +72,9 @@ andResGuard {
     useSign = true
     keepRoot = false
     mergeDuplicatedRes = false
+    // minSdk 24 => precisa de v1/v2, então v3/v4 puro não serve
+    onlyV3V4Sign = false
+    delMetaInf = false
 
     whiteList = [
         "R.mipmap.ic_launcher",
@@ -89,7 +92,7 @@ andResGuard {
     ]
     compressFilePattern = ["*.png", "*.jpg", "*.jpeg", "*.gif"]
 
-    // NÃO declare sevenzip { } aqui na 2.x — o artefato já vem embutido.
+    // sem bloco sevenzip: na 2.x o binário já vem no plugin
     finalApkBackupPath = null
     digstalg = "SHA-256"
 }
