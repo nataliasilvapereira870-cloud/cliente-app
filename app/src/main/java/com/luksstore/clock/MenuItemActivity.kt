@@ -10,9 +10,11 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.*
 import androidx.appcompat.app.AppCompatActivity
+import com.google.firebase.firestore.FirebaseFirestore
 import java.util.*
 
 class MenuItemActivity : AppCompatActivity() {
+
     private lateinit var fullscreenView: FrameLayout
     private var customView: View? = null
     private var customViewCallback: WebChromeClient.CustomViewCallback? = null
@@ -63,7 +65,14 @@ class MenuItemActivity : AppCompatActivity() {
         if (actionUrl.isNotBlank() && type != "script") {
             btnAction.visibility = View.VISIBLE
             btnAction.text = if (type == "download") "BAIXAR ARQUIVO" else "ACESSAR LINK"
-            btnAction.setOnClickListener { try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(actionUrl))) } catch (e: Exception) { Toast.makeText(this, "Link inválido!", Toast.LENGTH_SHORT).show() } }
+            btnAction.setOnClickListener { 
+                if (type == "download") {
+                    checkTosBeforeDownload(actionUrl)
+                } else {
+                    try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(actionUrl))) } 
+                    catch (e: Exception) { Toast.makeText(this, "Link inválido!", Toast.LENGTH_SHORT).show() }
+                }
+            }
         } else { btnAction.visibility = View.GONE }
 
         if (scriptCode.isNotBlank()) {
@@ -78,7 +87,37 @@ class MenuItemActivity : AppCompatActivity() {
             }
         } else { btnScript.visibility = View.GONE }
     }
-    
+
+    private fun checkTosBeforeDownload(url: String) {
+        val prefs = getSharedPreferences("clock", MODE_PRIVATE)
+        if (prefs.getBoolean("tos_accepted", false)) {
+            try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } 
+            catch (e: Exception) { Toast.makeText(this, "Link inválido!", Toast.LENGTH_SHORT).show() }
+        } else {
+            val db = FirebaseFirestore.getInstance()
+            db.collection("config").document("texts").get().addOnSuccessListener { doc ->
+                val tosContent = doc.getString("tos_content") ?: "Ao baixar, você assume total responsabilidade pelo uso do arquivo."
+                val dialogView = layoutInflater.inflate(R.layout.dialog_tos, null)
+                val tvTos = dialogView.findViewById<TextView>(R.id.tvTosContent)
+                val cbAccept = dialogView.findViewById<CheckBox>(R.id.cbAcceptTos)
+                tvTos.text = tosContent
+
+                androidx.appcompat.app.AlertDialog.Builder(this)
+                    .setView(dialogView)
+                    .setPositiveButton("Aceitar e Baixar") { _, _ ->
+                        if (cbAccept.isChecked) {
+                            prefs.edit().putBoolean("tos_accepted", true).apply()
+                            try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } 
+                            catch (e: Exception) { Toast.makeText(this, "Link inválido!", Toast.LENGTH_SHORT).show() }
+                        } else {
+                            Toast.makeText(this, "Você precisa marcar a caixa de aceite.", Toast.LENGTH_LONG).show()
+                        }
+                    }
+                    .setNegativeButton("Cancelar", null).show()
+            }.addOnFailureListener { Toast.makeText(this, "Erro ao carregar Termos.", Toast.LENGTH_SHORT).show() }
+        }
+    }
+
     override fun onBackPressed() {
         if (customView != null) (findViewById<WebView>(R.id.webViewVideo).webChromeClient as WebChromeClient).onHideCustomView()
         else super.onBackPressed()
