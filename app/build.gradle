@@ -68,7 +68,8 @@ dependencies {
 
 andResGuard {
     mappingFile = null
-    use7zip = true
+    // runner Linux x64 sem libs i386 => sem 7zip
+    use7zip = false
     useSign = true
     keepRoot = false
     mergeDuplicatedRes = false
@@ -93,7 +94,6 @@ andResGuard {
     ]
     compressFilePattern = ["*.png", "*.jpg", "*.jpeg", "*.gif"]
 
-    // na 2.x não existe bloco sevenzip
     finalApkBackupPath = null
     digestalg = "SHA-256"
 }
