@@ -4,7 +4,6 @@ plugins {
     id 'com.google.gms.google-services'
 }
 
-// APLICA O PLUGIN CORRETAMENTE
 apply plugin: 'AndResGuard'
 
 android {
@@ -55,7 +54,6 @@ andResGuard {
         "R.mipmap.ic_launcher",
         "R.mipmap.ic_launcher_round",
         "R.drawable.logo_luks",
-        
         "R.string.google_app_id",
         "R.string.gcm_defaultSenderId",
         "R.string.default_web_client_id",
@@ -64,10 +62,6 @@ andResGuard {
         "R.string.google_api_key",
         "R.string.google_crash_reporting_api_key"
     ]
-    compressFilePattern = [
-        "*.png", "*.jpg", "*.jpeg", "*.gif"
-    ]
-    sevenzip { 
-        artifact = "cn.lalaki.AndResGuard:SevenZip:2.0.2" 
-    }
+    compressFilePattern = ["*.png", "*.jpg", "*.jpeg", "*.gif"]
+    sevenzip { artifact = "cn.lalaki.AndResGuard:SevenZip:2.0.4" }
 }
