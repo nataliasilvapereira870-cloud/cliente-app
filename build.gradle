@@ -8,8 +8,8 @@ buildscript {
         classpath 'org.jetbrains.kotlin:kotlin-gradle-plugin:1.9.22'
         classpath 'com.google.gms:google-services:4.4.1'
         
-        // FORK ATUALIZADO COMPATÍVEL COM GRADLE 8+ E AGP 8+
-        classpath 'cn.lalaki.AndResGuard:cn.lalaki.AndResGuard-gradle-plugin:2.0.4'
+        // VERSÃO ESTÁVEL CONFIRMADA NO MAVEN CENTRAL
+        classpath 'cn.lalaki.AndResGuard:cn.lalaki.AndResGuard-gradle-plugin:2.0.2'
     }
 }
 
