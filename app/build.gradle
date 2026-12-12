@@ -2,13 +2,15 @@ plugins {
     id 'com.android.application'
     id 'org.jetbrains.kotlin.android'
     id 'com.google.gms.google-services'
+    id 'cn.lalaki.AndResGuard'
 }
 
-apply plugin: 'AndResGuard'
+def keystorePath = System.getenv("SIGNING_KEY_STORE_PATH")
 
 android {
     namespace 'com.luksstore.clock'
     compileSdk 35
+
     defaultConfig {
         applicationId "com.luksstore.clock"
         minSdk 24
@@ -16,15 +18,36 @@ android {
         versionCode 1
         versionName "1.0"
     }
-    buildFeatures { viewBinding true; buildConfig true }
+
+    signingConfigs {
+        release {
+            if (keystorePath) {
+                storeFile file(keystorePath)
+                storePassword System.getenv("SIGNING_STORE_PASSWORD")
+                keyAlias System.getenv("SIGNING_KEY_ALIAS")
+                keyPassword System.getenv("SIGNING_KEY_PASSWORD")
+            }
+        }
+    }
+
+    buildFeatures {
+        viewBinding true
+        buildConfig true
+    }
 
     buildTypes {
         release {
-            minifyEnabled true 
+            minifyEnabled true
             shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            // useSign = true exige um signingConfig; sem keystore de release, usa o debug
+            signingConfig keystorePath ? signingConfigs.release : signingConfigs.debug
+        }
+        debug {
+            minifyEnabled false
         }
     }
+
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
@@ -46,9 +69,10 @@ dependencies {
 andResGuard {
     mappingFile = null
     use7zip = true
-    useSign = true 
-    keepRoot = false 
-    
+    useSign = true
+    keepRoot = false
+    mergeDuplicatedRes = false
+
     whiteList = [
         "R.mipmap.ic_launcher",
         "R.mipmap.ic_launcher_round",
@@ -59,8 +83,13 @@ andResGuard {
         "R.string.ga_trackingId",
         "R.string.firebase_database_url",
         "R.string.google_api_key",
-        "R.string.google_crash_reporting_api_key"
+        "R.string.google_crash_reporting_api_key",
+        "R.string.project_id",
+        "R.string.storage_bucket"
     ]
     compressFilePattern = ["*.png", "*.jpg", "*.jpeg", "*.gif"]
-    sevenzip { artifact = "cn.lalaki.AndResGuard:SevenZip:2.0.4" }
+
+    // NÃO declare sevenzip { } aqui na 2.x — o artefato já vem embutido.
+    finalApkBackupPath = null
+    digstalg = "SHA-256"
 }
