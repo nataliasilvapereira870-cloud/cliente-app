@@ -72,7 +72,8 @@ andResGuard {
     useSign = true
     keepRoot = false
     mergeDuplicatedRes = false
-    // minSdk 24 => precisa de v1/v2, então v3/v4 puro não serve
+
+    // minSdk 24 exige v1/v2, então v3/v4 puro não instala
     onlyV3V4Sign = false
     delMetaInf = false
 
@@ -92,7 +93,7 @@ andResGuard {
     ]
     compressFilePattern = ["*.png", "*.jpg", "*.jpeg", "*.gif"]
 
-    // sem bloco sevenzip: na 2.x o binário já vem no plugin
+    // na 2.x não existe bloco sevenzip
     finalApkBackupPath = null
-    digstalg = "SHA-256"
+    digestalg = "SHA-256"
 }
