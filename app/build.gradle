@@ -43,7 +43,6 @@ dependencies {
     implementation 'nl.dionsegijn:konfetti-xml:2.0.4'
 }
 
-// CONFIGURAÇÃO DO ANDRESGUARD
 andResGuard {
     mappingFile = null
     use7zip = true
