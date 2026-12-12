@@ -18,22 +18,22 @@ jobs:
         with:
           gradle-version: '8.7'
           
-      # 1. CRIA UMA CHAVE DE ASSINATURA AUTOMÁTICA
       - name: Gerar Keystore
         run: |
           keytool -genkey -v -keystore app/release.keystore -storepass android -alias androidreleasekey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android, OU=Android, O=Android, L=Android, ST=Android, C=US"
           
-      # 2. COMPILA A VERSÃO RELEASE (COM PROGUARD)
-      - name: Compilar Release Blindado
+      # AQUI ESTÁ A MÁGICA: EM VEZ DE assembleRelease, RODAMOS resguardRelease
+      - name: Compilar Release Blindado (AndResGuard + ProGuard)
         run: |
-          gradle assembleRelease --no-daemon \
+          gradle resguardRelease --no-daemon \
           -Pandroid.injected.signing.store.file=$(pwd)/app/release.keystore \
           -Pandroid.injected.signing.store.password=android \
           -Pandroid.injected.signing.key.alias=androidreleasekey \
           -Pandroid.injected.signing.key.password=android
           
-      # 3. SALVA O APK RELEASE
-      - uses: actions/upload-artifact@v4
+      - name: Salvar o APK para Download
+        uses: actions/upload-artifact@v4
         with:
           name: cliente-apk-blindado
+          # O AndResGuard salva o apk final em uma pasta diferente
           path: app/build/outputs/apk/release/*.apk
