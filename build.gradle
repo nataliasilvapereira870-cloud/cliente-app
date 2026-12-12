@@ -7,8 +7,9 @@ buildscript {
         classpath 'com.android.tools.build:gradle:8.5.2'
         classpath 'org.jetbrains.kotlin:kotlin-gradle-plugin:1.9.22'
         classpath 'com.google.gms:google-services:4.4.1'
-        // NOVO: PLUGIN DE OFUSCAÇÃO DE INTERFACE E RECURSOS
-        classpath 'com.tencent.mm:AndResGuard-gradle-plugin:1.2.20'
+        
+        // FORK ATUALIZADO COMPATÍVEL COM GRADLE 8+ E AGP 8+
+        classpath 'cn.lalaki.AndResGuard:cn.lalaki.AndResGuard-gradle-plugin:2.0.4'
     }
 }
 
