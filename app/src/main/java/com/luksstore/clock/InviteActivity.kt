@@ -34,25 +34,21 @@ class InviteActivity : AppCompatActivity() {
         etFriendCode = findViewById(R.id.etFriendCode)
         rewardsContainer = findViewById(R.id.rewardsContainer)
 
-        // BOTÃO DE SAIR (SETINHA NO TOPO)
         findViewById<ImageButton>(R.id.btnExitInvite).setOnClickListener { finish() }
 
         myDeviceId = getSharedPreferences("clock", Context.MODE_PRIVATE).getString("did", "") ?: ""
         inviteCode = "LUKS-" + myDeviceId.take(4).uppercase() + "-" + myDeviceId.takeLast(4).uppercase()
         tvMyInviteCode.text = inviteCode
 
-        // BOTÃO DO DISCORD
         findViewById<Button>(R.id.btnDiscordInvite).setOnClickListener {
             try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://discord.gg/am8eZ7BCpa"))) } catch (e: Exception) {}
         }
 
-        // BOTÃO COMPARTILHAR
         findViewById<Button>(R.id.btnShareCode).setOnClickListener { showShareDialog() }
 
-        // BOTÃO RESGATAR CÓDIGO
         findViewById<Button>(R.id.btnRedeemCode).setOnClickListener {
             val friendCode = etFriendCode.text.toString().trim().uppercase()
-            if (friendCode.isEmpty()) return@setOnClickListener Toast.makeText(this, "Cole o código do amigo.", Toast.LENGTH_SHORT).show()
+            if (friendCode.isEmpty()) return@setOnClickListener Toast.makeText(this, "Cole o código.", Toast.LENGTH_SHORT).show()
             if (friendCode == inviteCode) return@setOnClickListener Toast.makeText(this, "Você não pode usar seu próprio código.", Toast.LENGTH_SHORT).show()
             redeemInvite(friendCode)
         }
@@ -66,15 +62,15 @@ class InviteActivity : AppCompatActivity() {
         dialog.setContentView(R.layout.dialog_share)
         dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
 
-        // Puxa o texto do Firebase (se não existir, usa o padrão)
         db.collection("config").document("texts").get().addOnSuccessListener { doc ->
-            val customText = doc.getString("share_text") ?: "Oi! 😊 Tô usando a LUKS STORE e você pode resgatar meu código de convite: {CODE}. É só colocar na área de convites do app e comprar sua Key!"
+            val customText = doc.getString("share_text") ?: "Oi! 😊 Tô usando a LUKS STORE e você pode resgatar meu código de convite: {CODE}."
             val msg = customText.replace("{CODE}", inviteCode)
             
             dialog.findViewById<ImageButton>(R.id.btnShareWhats).setOnClickListener { shareTo("com.whatsapp", msg); dialog.dismiss() }
             dialog.findViewById<ImageButton>(R.id.btnShareInsta).setOnClickListener { shareTo("com.instagram.android", msg); dialog.dismiss() }
             dialog.findViewById<ImageButton>(R.id.btnShareDiscord).setOnClickListener { shareTo("com.discord", msg); dialog.dismiss() }
             dialog.findViewById<ImageButton>(R.id.btnShareTiktok).setOnClickListener { shareTo("com.zhiliaoapp.musically", msg); dialog.dismiss() }
+            
             dialog.findViewById<Button>(R.id.btnCopyLink).setOnClickListener { 
                 val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                 clipboard.setPrimaryClip(ClipData.newPlainText("Convite", msg))
@@ -99,7 +95,6 @@ class InviteActivity : AppCompatActivity() {
     }
 
     private fun redeemInvite(friendCode: String) {
-        // 1. VALIDAÇÃO RIGOROSA DO FORMATO: LUKS-XXXX-XXXX
         if (!friendCode.matches(Regex("^LUKS-[A-Z0-9]{4}-[A-Z0-9]{4}$"))) {
             return Toast.makeText(this, "❌ Código inválido! O formato correto é LUKS-XXXX-XXXX.", Toast.LENGTH_LONG).show()
         }
@@ -111,16 +106,14 @@ class InviteActivity : AppCompatActivity() {
         val btnRedeem = findViewById<Button>(R.id.btnRedeemCode)
         btnRedeem.isEnabled = false; btnRedeem.text = "Verificando..."
 
-        // 2. VERIFICA SE O CÓDIGO DO AMIGO REALMENTE EXISTE NO BANCO
         val targetDeviceIdPrefix = friendCode.replace("LUKS-", "").replace("-", "").lowercase()
         
         db.collection("keys").whereArrayContains("deviceIds", targetDeviceIdPrefix).get().addOnSuccessListener { querySnap ->
             if (querySnap.isEmpty) {
-                Toast.makeText(this, "❌ Código de convite não encontrado. Peça ao seu amigo para copiar o código novamente.", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, "❌ Código de convite não encontrado.", Toast.LENGTH_LONG).show()
                 btnRedeem.isEnabled = true; btnRedeem.text = "RESGATAR CÓDIGO"; return@addOnSuccessListener
             }
 
-            // 3. VERIFICA SE A KEY DE QUEM ESTÁ RESGATANDO É VÁLIDA (PAGA E NÃO USADA)
             db.collection("keys").document(currentKeyCode).get().addOnSuccessListener { doc ->
                 val k = doc.toObject(KeyEntry::class.java)
                 if (k != null && k.isBonusKey) {
@@ -132,7 +125,6 @@ class InviteActivity : AppCompatActivity() {
                     btnRedeem.isEnabled = true; btnRedeem.text = "RESGATAR CÓDIGO"; return@addOnSuccessListener
                 }
 
-                // 4. CRIA A KEY BÔNUS PARA O AMIGO
                 doc.reference.update("usedForInvite", true).addOnSuccessListener {
                     val newCode = "LUKS-BONUS-" + UUID.randomUUID().toString().take(4).uppercase()
                     val freeKey = KeyEntry(
