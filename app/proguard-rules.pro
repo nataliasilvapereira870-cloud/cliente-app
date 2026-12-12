@@ -1,6 +1,4 @@
-# ==========================================
-# BLINDAGEM EXTREMA LUKS STORE
-# ==========================================
+# BLINDAGEM EXTREMA
 -optimizationpasses 5
 -dontusemixedcaseclassnames
 -dontskipnonpubliclibraryclasses
@@ -15,37 +13,36 @@
 -packageobfuscationdictionary dictionary.txt
 
 # ==========================================
-# REGRAS PARA O APP NÃO QUEBRAR (KEEP)
+# REGRAS PARA O APP NÃO QUEBRAR
 # ==========================================
-
-# 1. Modelos de dados (O Firebase precisa dos nomes exatos para ler/escrever no banco)
+# Modelos (Firebase precisa dos nomes)
 -keep class com.luksstore.clock.KeyEntry { *; }
 -keep class com.luksstore.clock.AppButton { *; }
 
-# 2. Firebase e Google Play Services
+# Firebase e Google Play Services
 -keep class com.google.firebase.** { *; }
 -keep class com.google.android.gms.** { *; }
 -dontwarn com.google.firebase.**
 -dontwarn com.google.android.gms.**
 
-# 3. Shizuku (Usa reflection para funcionar)
+# Shizuku (Usa reflection)
 -keep class rikka.shizuku.** { *; }
 -keep class moe.shizuku.** { *; }
 -dontwarn rikka.shizuku.**
 
-# 4. Konfetti (Animação de confete)
+# Konfetti (Animação)
 -keep class nl.dionsegijn.konfetti.** { *; }
 -dontwarn nl.dionsegijn.konfetti.**
 
-# 5. Classes de Segurança e Criptografia (Para não serem apagadas)
+# Classes de Segurança
 -keep class com.luksstore.clock.Integrity { *; }
 -keep class com.luksstore.clock.CryptoUtils { *; }
 -keep class com.luksstore.clock.StrObfuscator { *; }
 
-# 6. FileProvider (Necessário para o sistema de Atualização OTA funcionar)
+# FileProvider (Atualização OTA)
 -keep class androidx.core.content.FileProvider { *; }
 
-# 7. Remove os Logs (Para ninguém ver o que o app está fazendo no Logcat)
+# Remove Logs
 -assumenosideeffects class android.util.Log {
     public static *** d(...);
     public static *** v(...);
