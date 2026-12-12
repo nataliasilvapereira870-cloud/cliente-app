@@ -16,8 +16,8 @@ jobs:
           
       - uses: gradle/actions/setup-gradle@v4
         with:
-          # ATUALIZADO PARA A VERSÃO QUE SUPORTA O PLUGIN
-          gradle-version: '8.8.2'
+          # VERSÃO VÁLIDA E COMPATÍVEL COM O PLUGIN
+          gradle-version: '8.9'
           
       - name: Gerar Keystore
         run: |
