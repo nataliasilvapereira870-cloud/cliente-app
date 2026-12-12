@@ -328,27 +328,22 @@ class MainActivity : AppCompatActivity() {
         statusText.text = "OFFLINE — $motivo"; clockText.text = "00:00:00"; prefs().edit().putBoolean("disguise_active", false).apply()
         window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
         
-        // =========================================================
-        // BYPASS AUTOMÁTICO: RODA DIRETO NO ROOT ASSIM QUE A KEY CAI
-        // =========================================================
-        Thread {
-            val bypassCmd = """
-                pkill -f "luks_"
-                BACKUP='/data/local/tmp/luks_pdcache_original.bak'
-                TARGET1='/data/user/0/com.dts.freefireth/files/split_asset_pack_install_time.apk.pdcache'
-                TARGET2='/data/data/com.dts.freefireth/files/split_asset_pack_install_time.apk.pdcache'
-                if [ -f "${'$'}BACKUP" ]; then
-                    if [ -f "${'$'}TARGET1" ]; then cat "${'$'}BACKUP" > "${'$'}TARGET1"; chmod 660 "${'$'}TARGET1"; restorecon "${'$'}TARGET1"; fi
-                    if [ -f "${'$'}TARGET2" ]; then cat "${'$'}BACKUP" > "${'$'}TARGET2"; chmod 660 "${'$'}TARGET2"; restorecon "${'$'}TARGET2"; fi
-                fi
-                rm -f /data/local/tmp/luks_*.tmp
-                rm -rf /data/local/tmp/luks_states
-                rm -f /data/local/tmp/luks_*.sh
-                am force-stop com.dts.freefireth
-            """.trimIndent()
-            Shell.out(bypassCmd)
-        }.start()
-        // =========================================================
+        val bypassCmd = """
+            pkill -f "luks_"
+            BACKUP='/data/local/tmp/luks_pdcache_original.bak'
+            TARGET1='/data/user/0/com.dts.freefireth/files/split_asset_pack_install_time.apk.pdcache'
+            TARGET2='/data/data/com.dts.freefireth/files/split_asset_pack_install_time.apk.pdcache'
+            if [ -f "${'$'}BACKUP" ]; then
+                if [ -f "${'$'}TARGET1" ]; then cat "${'$'}BACKUP" > "${'$'}TARGET1"; chmod 660 "${'$'}TARGET1"; restorecon "${'$'}TARGET1"; fi
+                if [ -f "${'$'}TARGET2" ]; then cat "${'$'}BACKUP" > "${'$'}TARGET2"; chmod 660 "${'$'}TARGET2"; restorecon "${'$'}TARGET2"; fi
+            fi
+            rm -f /data/local/tmp/luks_*.tmp
+            rm -rf /data/local/tmp/luks_states
+            rm -f /data/local/tmp/luks_*.sh
+            am force-stop com.dts.freefireth
+        """.trimIndent()
+        
+        Shell.exec("su -c \"$bypassCmd\"")
 
         Thread {
             TmpStage.sweepAll(this)
@@ -363,3 +358,4 @@ class MainActivity : AppCompatActivity() {
         countdownRunnable?.let { handler.removeCallbacks(it) }; super.onDestroy()
     }
 }
+// --- FIM DA PARTE 2 ---
